@@ -1,0 +1,52 @@
+name: Publish to MCP Registry
+
+# Publishes server.json to registry.modelcontextprotocol.io with GitHub OIDC.
+# Run it by hand (Actions tab, or `gh workflow run publish-mcp.yml`) once the
+# image named in server.json exists on ghcr.io and carries the label
+# io.modelcontextprotocol.server.name=io.github.babang1da/safeimg.
+on:
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.28
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check the image in server.json is public and labelled
+        run: |
+          set -euo pipefail
+          image="$(jq -r '.packages[] | select(.registryType=="oci") | .identifier' server.json)"
+          name="$(jq -r '.name' server.json)"
+          docker pull "$image"
+          label="$(docker inspect --format '{{ index .Config.Labels "io.modelcontextprotocol.server.name" }}' "$image")"
+          [ "$label" = "$name" ] || { echo "label '$label' != '$name'"; exit 1; }
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Login (GitHub OIDC)
+        run: ./mcp-publisher login github-oidc
+
+      - name: Publish
+        run: ./mcp-publisher publish

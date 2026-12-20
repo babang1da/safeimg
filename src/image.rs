@@ -64,6 +64,8 @@ pub struct Info {
     /// byte offset one past the end of the image data, if the decoder found one
     pub end: usize,
     pub icc: bool,
+    /// the embedded ICC profile, if any (kept only to convert to sRGB; never copied to the output)
+    pub icc_data: Vec<u8>,
     /// byte ranges that are not pixel data (metadata, comments, gaps): polyglot signs are searched here and in trailing data
     pub regions: Vec<(usize, usize)>,
 }
@@ -71,7 +73,7 @@ pub struct Info {
 impl Info {
     pub fn new(format: &str) -> Info {
         Info { format: format.to_string(), width: 0, height: 0, frames: 1, bit_depth: 8, color: String::new(),
-               orientation: 1, meta: Vec::new(), warnings: Vec::new(), end: 0, icc: false, regions: Vec::new() }
+               orientation: 1, meta: Vec::new(), warnings: Vec::new(), end: 0, icc: false, icc_data: Vec::new(), regions: Vec::new() }
     }
 }
 

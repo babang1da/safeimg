@@ -69,6 +69,9 @@ open(f'{out}/png_plus_html.png', 'wb').write(png + b'<html><body>inert</body></h
 open(f'{out}/trailing_zeros.png', 'wb').write(png + b'\x00' * 100)
 open(f'{out}/fake.png', 'wb').write(jpg)                     # a JPEG named .png
 open(f'{out}/svg_named.png', 'wb').write(b'<svg xmlns="http://www.w3.org/2000/svg"><script>/* inert */</script></svg>')
+# ImageTragick-style inputs (CVE-2016-3714 shape): delegate/MVG text disguised as an image. Inert: nothing here is ever executed.
+open(f'{out}/imagetragick_mvg.png', 'wb').write(b'push graphic-context\nviewbox 0 0 640 480\nfill \'url(https://example.invalid/image.jpg"|echo inert")\'\npop graphic-context\n')
+open(f'{out}/imagetragick_msl.jpg', 'wb').write(b'<?xml version="1.0" encoding="UTF-8"?>\n<image><read filename="inert.png"/><write filename="inert-out.png"/></image>\n')
 # damaged files
 open(f'{out}/truncated.png', 'wb').write(png[:len(png) // 2])
 open(f'{out}/truncated.jpg', 'wb').write(jpg[:len(jpg) // 2])

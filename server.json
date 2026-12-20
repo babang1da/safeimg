@@ -1,0 +1,27 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.babang1da/safeimg",
+  "title": "safeimg",
+  "description": "Untrusted images in, clean images out: threat report, decompression-bomb limits, metadata stripping. Memory-safe parsers in a 1 MB binary.",
+  "repository": {
+    "url": "https://github.com/babang1da/safeimg",
+    "source": "github"
+  },
+  "websiteUrl": "https://github.com/babang1da/safeimg#readme",
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/babang1da/safeimg:0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ]
+    }
+  ]
+}

@@ -36,7 +36,7 @@ pub fn probe(d: &[u8]) -> Info {
             b"VP8 " => { if body.len() >= 10 && info.width == 0 { info.width = (body[6] as u64 | (body[7] as u64) << 8) & 0x3fff; info.height = (body[8] as u64 | (body[9] as u64) << 8) & 0x3fff; } info.color = "lossy".to_string(); }
             b"EXIF" => { let b = if body.len() >= 6 && &body[..6] == b"Exif\0\0" { &body[6..] } else { body }; info.meta.push(("exif".to_string(), format!("{} bytes", c.len))); exif::scan(b, &mut info); info.regions.push((c.start, c.start + c.len)); }
             b"XMP " => { info.meta.push(("xmp".to_string(), format!("{} bytes", c.len))); info.regions.push((c.start, c.start + c.len)); }
-            b"ICCP" => { info.icc = true; info.meta.push(("icc".to_string(), format!("profile, {} bytes", c.len))); }
+            b"ICCP" => { info.icc = true; info.meta.push(("icc".to_string(), format!("profile, {} bytes", c.len))); if c.len <= 16 << 20 { info.icc_data = body.to_vec(); } }
             b"ANIM" | b"ANMF" | b"ALPH" | b"VP8X" => {}
             _ => { info.meta.push(("webp.chunk".to_string(), format!("unknown chunk \"{}\", {} bytes", String::from_utf8_lossy(&c.tag), c.len))); info.regions.push((c.start, c.start + c.len)); }
         }

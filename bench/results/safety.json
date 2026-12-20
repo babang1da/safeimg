@@ -1,0 +1,102 @@
+{
+ "stats": {
+  "Pillow": {
+   "files": 992,
+   "clean": 578,
+   "rejected": 414,
+   "crashes": 0,
+   "reasons": {
+    "unsupported_format": 394,
+    "bad_bmp": 1,
+    "bad_dimensions": 2,
+    "truncated": 6,
+    "bad_crc": 1,
+    "corrupt": 1,
+    "bad_gif": 1,
+    "too_large": 2,
+    "unsupported": 3,
+    "polyglot": 3
+   },
+   "runs": 2976
+  },
+  "PngSuite": {
+   "files": 169,
+   "clean": 155,
+   "rejected": 14,
+   "crashes": 0,
+   "reasons": {
+    "bad_chunk": 5,
+    "bad_signature": 3,
+    "bad_crc": 2,
+    "truncated": 1,
+    "unsupported_format": 3
+   },
+   "runs": 507
+  },
+  "corkami": {
+   "files": 98,
+   "clean": 31,
+   "rejected": 67,
+   "crashes": 0,
+   "reasons": {
+    "unsupported_format": 59,
+    "bad_chunk_order": 1,
+    "bad_signature": 2,
+    "truncated": 3,
+    "unsupported": 2
+   },
+   "runs": 294
+  },
+  "libjpeg-turbo": {
+   "files": 49,
+   "clean": 29,
+   "rejected": 20,
+   "crashes": 0,
+   "reasons": {
+    "unsupported_format": 18,
+    "unsupported": 2
+   },
+   "runs": 147
+  },
+  "libpng": {
+   "files": 181,
+   "clean": 156,
+   "rejected": 25,
+   "crashes": 0,
+   "reasons": {
+    "unsupported_format": 3,
+    "bad_crc": 3,
+    "truncated": 19
+   },
+   "runs": 543
+  },
+  "libwebp-test-data": {
+   "files": 145,
+   "clean": 48,
+   "rejected": 97,
+   "crashes": 0,
+   "reasons": {
+    "unsupported_format": 97
+   },
+   "runs": 435
+  },
+  "fixtures": {
+   "files": 33,
+   "clean": 17,
+   "rejected": 16,
+   "crashes": 0,
+   "reasons": {
+    "bad_crc": 1,
+    "too_large": 3,
+    "too_many_pixels": 1,
+    "unsupported_format": 4,
+    "polyglot": 4,
+    "too_many_frames": 1,
+    "truncated": 2
+   },
+   "runs": 99
+  }
+ },
+ "crashes": [],
+ "slowest_s": 0.5621357401832938
+}

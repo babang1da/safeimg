@@ -42,7 +42,7 @@ pub struct Hit { pub kind: String, pub offset: usize, pub place: String }
 fn text_pats() -> Vec<(&'static [u8], &'static str)> {
     vec![(b"<?php", "php"), (b"<script", "javascript"), (b"<html", "html"), (b"<!doctype html", "html"), (b"<svg", "svg"), (b"<iframe", "html"),
          (b"javascript:", "javascript"), (b"<%@ page", "jsp"), (b"#!/bin/", "shell_script"), (b"#!/usr/bin", "shell_script"), (b"base64_decode(", "php"),
-         (b"eval(", "javascript"), (b"powershell", "powershell"), (b"<?xml", "xml")]
+         (b"powershell", "powershell")]
 }
 
 fn bin_pats() -> Vec<(&'static [u8], &'static str)> {
@@ -182,6 +182,7 @@ pub fn to_json(a: &Analysis) -> String {
         let meta: Vec<String> = i.meta.iter().map(|(k, v)| format!("{{\"kind\":{},\"detail\":{}}}", esc(k), esc(v))).collect();
         s.push_str(&format!(",\"metadata\":[{}]", meta.join(",")));
         s.push_str(&format!(",\"privacy\":{}", jstr_list(&privacy_flags(&i.meta))));
+        if i.icc { let (dsc, act) = if i.icc_data.is_empty() { (String::new(), "ignored: profile could not be read".to_string()) } else { crate::icc::describe(&i.icc_data) }; s.push_str(&format!(",\"icc_profile\":{{\"description\":{},\"action\":{}}}", esc(&dsc), esc(&act))); }
         s.push_str(&format!(",\"malformed\":{}", jstr_list(&i.warnings)));
     }
     match &a.trailing {

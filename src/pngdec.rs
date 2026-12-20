@@ -108,7 +108,10 @@ pub fn decode(d: &[u8], lim: &Limits) -> R<Decoded> {
                 if k.starts_with("XML:com.adobe.xmp") { info.meta.push(("xmp".to_string(), format!("{} bytes", len))); }
                 else { info.meta.push(("png.text".to_string(), format!("international keyword \"{}\", {} bytes", k, len))); }
             }
-            b"iCCP" => { info.icc = true; info.meta.push(("icc".to_string(), format!("profile \"{}\", {} bytes", text_key(body), len))); }
+            b"iCCP" => {
+                info.icc = true; info.meta.push(("icc".to_string(), format!("profile \"{}\", {} bytes", text_key(body), len)));
+                if let Some(z) = body.iter().position(|&c| c == 0) { if z + 2 < body.len() && body[z + 1] == 0 { let mut o: Vec<u8> = Vec::new(); if inflate::inflate_zlib(&body[z + 2..], 16 << 20, &mut o).is_ok() { info.icc_data = o; } } }
+            }
             b"tIME" => { info.meta.push(("png.time".to_string(), "modification time".to_string())); }
             b"acTL" => { info.warnings.push("APNG animation: only the default image is used".to_string()); }
             b"fcTL" | b"fdAT" | b"pHYs" | b"gAMA" | b"cHRM" | b"sRGB" | b"sBIT" | b"bKGD" | b"hIST" | b"sPLT" | b"cICP" | b"mDCV" | b"cLLI" | b"oFFs" | b"sCAL" | b"pCAL" | b"sTER" | b"iDOT" => {}

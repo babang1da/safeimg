@@ -1,0 +1,14 @@
+name: Feature request
+description: A format, an option, or a check you need
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What do you need, and what is the workflow around it?
+      description: For example "decode lossy WebP", "ICC conversion for Display P3", "AVIF".
+    validations: { required: true }
+  - type: textarea
+    id: sample
+    attributes:
+      label: Sample files or a link to a public test suite

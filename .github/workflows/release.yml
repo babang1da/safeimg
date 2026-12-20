@@ -1,0 +1,30 @@
+name: release
+# Builds the proved binary from a tag and attaches it, with its SHA-256, to a GitHub release.
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TC: ${{ github.workspace }}/.toolchain
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and verify the toolchain
+        run: |
+          scripts/fetch-toolchain.sh "$TC"
+          ln -sfn "$TC/xa/rattle-x86_64-linux" "$TC/rattle"
+          echo "f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0  $TC/rattle/bin/rattle" | sha256sum -c -
+      - run: scripts/build.sh "$TC/rattle"
+      - run: tests/run.sh
+      - name: Package
+        run: |
+          cp bin/safeimg safeimg-linux-x86_64
+          sha256sum safeimg-linux-x86_64 > safeimg-linux-x86_64.sha256
+          ./safeimg-linux-x86_64 version
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" safeimg-linux-x86_64 safeimg-linux-x86_64.sha256 --generate-notes --title "safeimg $GITHUB_REF_NAME"

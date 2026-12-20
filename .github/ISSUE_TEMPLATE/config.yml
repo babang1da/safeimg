@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem (a crash, a file that gets through, a memory bug)
+    url: https://github.com/babang1da/safeimg/security/advisories/new
+    about: Please report it privately. A reproducer file is the most useful thing you can send.

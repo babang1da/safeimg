@@ -338,6 +338,7 @@ pub fn decode(d: &[u8], lim: &Limits) -> R<Decoded> {
     let mut adobe: i32 = -1; let mut jfif = false;
     let mut pos = 2usize; let mut scans = 0usize;
     let mut eoi = false;
+    let mut icc_parts: Vec<(usize, Vec<u8>)> = Vec::new();
     let mut nseg = 0usize;
     while pos < d.len() {
         // find marker
@@ -433,7 +434,7 @@ pub fn decode(d: &[u8], lim: &Limits) -> R<Decoded> {
                 else { info.meta.push(("jpeg.app1".to_string(), format!("unknown APP1 \"{}\", {} bytes", app_text(seg), seg.len()))); }
             }
             0xE2 => {
-                if seg.len() >= 12 && &seg[..12] == b"ICC_PROFILE\0" { info.icc = true; info.meta.push(("icc".to_string(), format!("profile segment, {} bytes", seg.len()))); }
+                if seg.len() >= 14 && &seg[..12] == b"ICC_PROFILE\0" { info.icc = true; info.meta.push(("icc".to_string(), format!("profile segment {} of {}, {} bytes", seg[12], seg[13], seg.len() - 14))); if icc_parts.len() < 64 { icc_parts.push((seg[12] as usize, seg[14..].to_vec())); } }
                 else if seg.len() >= 4 && &seg[..4] == b"MPF\0" { info.meta.push(("jpeg.mpf".to_string(), "multi-picture (MPF) data, other embedded images may exist".to_string())); }
                 else { info.meta.push(("jpeg.app2".to_string(), format!("APP2 \"{}\", {} bytes", app_text(seg), seg.len()))); }
             }
@@ -519,6 +520,8 @@ pub fn decode(d: &[u8], lim: &Limits) -> R<Decoded> {
         }
         pos += 2 + len;
     }
+    icc_parts.sort_by_key(|p| p.0);
+    for (_, part) in icc_parts.iter() { if info.icc_data.len() + part.len() <= 16 << 20 { info.icc_data.extend_from_slice(part); } }
     if !got_sof { return err("bad_jpeg", "no frame header"); }
     if scans == 0 { return err("bad_jpeg", "no scan data"); }
     if !eoi { info.warnings.push("missing EOI marker".to_string()); info.end = d.len(); } else { info.end = pos; }

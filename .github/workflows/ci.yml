@@ -1,0 +1,42 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      TC: ${{ github.workspace }}/.toolchain
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache the verified Rattle toolchain
+        id: tc
+        uses: actions/cache@v4
+        with:
+          path: .toolchain/xa
+          key: rattle-toolchain-${{ hashFiles('scripts/fetch-toolchain.sh') }}
+      - name: Fetch and verify the toolchain (cache miss only)
+        if: steps.tc.outputs.cache-hit != 'true'
+        run: |
+          scripts/fetch-toolchain.sh "$TC"
+          rm -rf "$TC/a" "$TC/b" "$TC/xb"   # keep only the verified build A tree in the cache
+      - name: Check the compiler hash
+        run: |
+          ln -sfn "$TC/xa/rattle-x86_64-linux" "$TC/rattle"
+          echo "f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0  $TC/rattle/bin/rattle" | sha256sum -c -
+      - name: Build with the memory-safety proof check
+        run: scripts/build.sh "$TC/rattle"
+      - name: The proof check refuses an out-of-bounds read
+        run: scripts/proof-negative.sh "$TC/rattle"
+      - name: Test
+        run: tests/run.sh
+      - name: Fuzz for 3 minutes (any crash, panic or hang fails the build)
+        run: python3 -I tests/fuzz.py bin/safeimg 180 2 1
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: fuzz-crashes
+          path: fuzz-crashes/

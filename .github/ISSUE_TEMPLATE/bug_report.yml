@@ -1,0 +1,24 @@
+name: Bug report
+description: safeimg decoded an image wrongly, rejected a good file, or gave a bad report
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not attach files that are private. A crash, panic (`Illegal instruction`) or a hang is a bug: please attach the smallest file that triggers it, or its SHA-256 if you cannot share it."
+  - type: textarea
+    id: cmd
+    attributes:
+      label: Command and output
+      description: For example `safeimg check bad.jpg --json`
+      render: text
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and what you got instead
+      description: If the pixels differ from another decoder, say which one and how you compared.
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: "`safeimg version` and how you run it (binary or Docker)"

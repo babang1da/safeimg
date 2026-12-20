@@ -1,13 +1,17 @@
 # Third-party material
 
-- **Inter** (subset, `fonts/`, embedded in `src/fontdata.rs`): Copyright (c) 2016 The Inter Project Authors,
-  SIL Open Font License 1.1. License text: `fonts/Inter-LICENSE.txt`. The subset is a modified version
-  (Latin, no hinting, no layout tables); Inter has no Reserved Font Name.
-- **Rattle toolchain** (not distributed here): Apache-2.0, `anthropics/rattle`. See `docs/TOOLCHAIN.md`.
-- **Color palette**: the 8 categorical hues, the blue sequential ramp and the blue/red diverging pair follow the
-  reference palette of the `dataviz` skill (plain hex values, no code). Colour-vision-deficiency matrices:
-  Machado, Oliveira and Fernandes (2009). OKLab: Bjorn Ottosson.
-- Everything else (TTF parser, rasterizer, deflate/PNG encoder, layout, checks, MCP server) is original code.
-  The TTF parser was written from the TrueType specification; the MIT parser in `andrewframes` was considered and
-  not used, so nothing needs crediting there.
-- Benchmarks only: matplotlib (PSF-based license) and tiktoken (MIT) are used by `bench/` and are not part of plot.
+- **`proofs/Lib.antt`** (one line of tactic configuration) is copied from the `width` example of `anthropics/rattle`
+  (Copyright 2026 Anthropic PBC, Apache-2.0). The file keeps its copyright and SPDX header. The Apache-2.0 text is in
+  `licenses/Apache-2.0-rattle.txt`.
+- **Rattle toolchain** (not distributed here): Apache-2.0, `anthropics/rattle` at commit `3237c1496bb7566637d2bacf51c67d8c984d4e56`.
+  The compiler used to build is an unofficial prebuilt binary; see `docs/TOOLCHAIN.md`.
+- **Format specifications** implemented from their public texts: PNG (W3C/ISO 15948), zlib and DEFLATE (RFC 1950, 1951), JPEG (ITU-T T.81, including the
+  standard Huffman and quantization tables of Annex K, which are constants of the standard), JFIF, GIF89a, BMP, EXIF/TIFF, ICC, and the WebP Lossless
+  Bitstream Specification (Google, BSD-3-Clause licensed text; the 120-entry distance map in `src/webp.rt` is a table from that specification).
+  The JPEG decoder's IDCT and upsampling follow the algorithms (not the code) of the Independent JPEG Group's libjpeg (`jidctint`, `jdsample`) so that
+  results are bit-identical; no libjpeg code is included.
+- **Earlier work by the same author** (MIT): the PNG encoder's LZ77 matcher and chunk writer, the JSON parser and the MCP loop come from `babang1da/rattle-plot`.
+- **Benchmarks and tests only, not part of safeimg**: Pillow (HPND license), libvips through pyvips (LGPL-2.1+), ImageMagick (ImageMagick License), numpy (BSD), and the public
+  test files fetched by `bench/fetch_samples.sh` from Pillow, libjpeg-turbo, libpng, libwebp-test-data, PngSuite (Willem van Schaik, free to use) and corkami/pocs. None of
+  those files is stored in this repository; `bench/fetch_photos.py` downloads Wikimedia Commons featured pictures (each with its own free license) for the timing runs only.
+- Everything else (decoders, encoders, resampler, report, CLI, MCP server) is original code under the MIT license.

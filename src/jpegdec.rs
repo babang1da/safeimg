@@ -267,36 +267,39 @@ fn idct(blk: &[i16], q: &[u16; 64], out: &mut [u8], stride: usize) {
     }
 }
 
-/// 1/2 scale: 4x4 output from the low 4x4 coefficients (orthonormal 4-point IDCT, scaled by 4/8).
-fn idct4(blk: &[i16], q: &[u16; 64], out: &mut [u8], stride: usize) {
-    let mut f = [0f32; 16];
-    for v in 0..4 { for u in 0..4 { f[v * 4 + u] = ((blk[v * 8 + u] as i32 * q[v * 8 + u] as i32).clamp(-8191, 8191)) as f32; } }
-    const A: f32 = 0.653281482; const B: f32 = 0.270598050;
-    let mut t = [0f32; 16];
-    for v in 0..4 {
-        let (f0, f1, f2, f3) = (f[v * 4], f[v * 4 + 1], f[v * 4 + 2], f[v * 4 + 3]);
-        let (e0, e1) = (0.5 * (f0 + f2), 0.5 * (f0 - f2));
-        let (o0, o1) = (A * f1 + B * f3, B * f1 - A * f3);
-        t[v * 4] = e0 + o0; t[v * 4 + 3] = e0 - o0; t[v * 4 + 1] = e1 + o1; t[v * 4 + 2] = e1 - o1;
+fn box_matrix(nn: usize) -> [f32; 32] {
+    let mut m = [0f32; 32];
+    if nn == 4 || nn == 2 {
+        let r = 8 / nn;
+        for k in 0..nn { for u in 0..8usize {
+            let cu = if u == 0 { (1.0f64 / 8.0).sqrt() } else { 0.5 };
+            let mut sacc = 0.0f64;
+            for j in 0..r { sacc += ((2 * (r * k + j) + 1) as f64 * u as f64 * std::f64::consts::PI / 16.0).cos(); }
+            m[k * 8 + u] = (cu * sacc / r as f64) as f32;
+        } }
     }
-    for x in 0..4 {
-        let (f0, f1, f2, f3) = (t[x], t[4 + x], t[8 + x], t[12 + x]);
-        let (e0, e1) = (0.5 * (f0 + f2), 0.5 * (f0 - f2));
-        let (o0, o1) = (A * f1 + B * f3, B * f1 - A * f3);
-        let r = [e0 + o0, e1 + o1, e1 - o1, e0 - o0];
-        for y in 0..4 { let v = r[y] * 0.5 + 128.5; out[y * stride + x] = if v <= 0.0 { 0 } else if v >= 255.0 { 255 } else { v as u8 }; }
-    }
+    m
 }
 
-/// 1/4 scale: 2x2 output from the low 2x2 coefficients.
-fn idct2(blk: &[i16], q: &[u16; 64], out: &mut [u8], stride: usize) {
-    let g = |i: usize| -> f32 { ((blk[i] as i32 * q[i] as i32).clamp(-8191, 8191)) as f32 };
-    let (f00, f01, f10, f11) = (g(0), g(1), g(8), g(9));
-    let s = 0.5f32 * 0.25;
-    let p = |v: f32| -> u8 { let r = v * s + 128.5; if r <= 0.0 { 0 } else if r >= 255.0 { 255 } else { r as u8 } };
-    // 2-point orthonormal IDCT: (a + b)/sqrt2, (a - b)/sqrt2 in each direction => overall 1/2 per coefficient pair, times the 2/8 scale
-    out[0] = p(f00 + f01 + f10 + f11); out[1] = p(f00 - f01 + f10 - f11);
-    out[stride] = p(f00 + f01 - f10 - f11); out[stride + 1] = p(f00 - f01 - f10 + f11);
+/// Reduced-size IDCT (nn = 4 or 2): each output sample is the average of the (8/nn)^2 samples of the exact 8x8 IDCT it covers,
+/// computed straight from the nonzero coefficients. `mat[k * 8 + u]` is the 1-D weight of coefficient u for output sample k.
+fn idct_box(blk: &[i16], q: &[u16; 64], out: &mut [u8], stride: usize, nn: usize, mat: &[f32; 32]) {
+    let mut acc = [0f32; 16];
+    for v in 0..8 {
+        for u in 0..8 {
+            let c = blk[v * 8 + u];
+            if c == 0 { continue; }
+            let val = ((c as i32 * q[v * 8 + u] as i32).clamp(-8191, 8191)) as f32;
+            for y in 0..nn {
+                let my = val * mat[y * 8 + v];
+                for x in 0..nn { acc[y * nn + x] += my * mat[x * 8 + u]; }
+            }
+        }
+    }
+    for y in 0..nn { for x in 0..nn {
+        let r = acc[y * nn + x] + 128.5;
+        out[y * stride + x] = if r <= 0.0 { 0 } else if r >= 255.0 { 255 } else { r as u8 };
+    } }
 }
 
 fn app_text(d: &[u8]) -> String {
@@ -563,22 +566,31 @@ pub fn decode(d: &[u8], lim: &Limits) -> R<Decoded> {
     // IDCT per component into planes (full size, or 1/2, 1/4, 1/8 by keeping only the low frequencies)
     let denom = match lim.denom { 2 => 2usize, 4 => 4, 8 => 8, _ => 1 };
     let nn = 8 / denom;
+    let (m4, m2) = (box_matrix(4), box_matrix(2));
+    // Like libjpeg, a subsampled component gets a larger reduced IDCT when that makes its upsampling unnecessary
+    // (4:2:0 chroma at 1/2 scale is decoded with a full 8x8 IDCT and needs no upsampling).
+    let mut csize: Vec<usize> = Vec::new();
+    for ci in 0..nc {
+        let c = &comps[ci];
+        let (hs, vs) = (hmax / c.h, vmax / c.v);
+        csize.push(if hs == vs && hs > 1 { (nn * hs).min(8) } else { nn });
+    }
     let mut planes: Vec<Plane> = Vec::new();
     for ci in 0..nc {
         let c = &comps[ci];
-        let stride = c.bw * nn;
-        let mut data = vec![0u8; stride * c.bh * nn];
+        let cn = csize[ci];
+        let stride = c.bw * cn;
+        let mut data = vec![0u8; stride * c.bh * cn];
         let q = qt[c.tq];
         for by in 0..c.bh { for bx in 0..c.bw {
             let off = (by * c.bw + bx) * 64;
-            let o = by * nn * stride + bx * nn;
-            if nn == 8 { idct(&coefs[ci][off..off + 64], &q, &mut data[o..], stride); }
-            else if nn == 1 {
+            let o = by * cn * stride + bx * cn;
+            if cn == 8 { idct(&coefs[ci][off..off + 64], &q, &mut data[o..], stride); }
+            else if cn == 1 {
                 let dc = (coefs[ci][off] as i32 * q[0] as i32).clamp(-8191, 8191);
                 data[o] = (((dc + 4) >> 3) + 128).clamp(0, 255) as u8;
             }
-            else if nn == 4 { idct4(&coefs[ci][off..off + 64], &q, &mut data[o..], stride); }
-            else { idct2(&coefs[ci][off..off + 64], &q, &mut data[o..], stride); }
+            else { idct_box(&coefs[ci][off..off + 64], &q, &mut data[o..], stride, cn, if cn == 4 { &m4 } else { &m2 }); }
         } }
         planes.push(Plane { data, stride });
         coefs[ci] = Vec::new();
@@ -594,8 +606,9 @@ pub fn decode(d: &[u8], lim: &Limits) -> R<Decoded> {
     for y in 0..oh {
         for ci in 0..nc {
             let c = &comps[ci];
-            let (swc, shc) = ((w * c.h + hmax * denom - 1) / (hmax * denom), (h * c.v + vmax * denom - 1) / (vmax * denom));
-            up_row(&planes[ci], swc, shc, hmax / c.h, vmax / c.v, y, &mut rows[ci]);
+            let cn = csize[ci];
+            let (swc, shc) = ((w * c.h * cn + hmax * 8 - 1) / (hmax * 8), (h * c.v * cn + vmax * 8 - 1) / (vmax * 8));
+            up_row(&planes[ci], swc, shc, hmax * nn / (c.h * cn), vmax * nn / (c.v * cn), y, &mut rows[ci]);
         }
         let o = y * ow * 4;
         for x in 0..ow {

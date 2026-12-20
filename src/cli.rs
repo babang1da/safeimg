@@ -20,6 +20,7 @@ options:
   --format png|jpg    output format for batch mode and extension-less -o (default: JPEG in -> JPEG out, everything else PNG)
   --bg RRGGBB         background for transparent pixels when writing JPEG (default ffffff)
   --keep-orientation  do not apply the EXIF orientation
+  --exact             JPEG: decode at full size before shrinking (slower; default pre-scales in the DCT domain like libvips)
   --all-frames        write every GIF frame as OUT-000.png, OUT-001.png, ...
   --lenient           decode damaged/truncated files as far as possible instead of rejecting
   --allow-polyglot    convert even if ZIP/PHP/HTML/JS/SVG signatures are found (output is still re-encoded)
@@ -81,6 +82,7 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
                 for k in 0..3 { a.opts.bg[k] = u8::from_str_radix(&v[k * 2..k * 2 + 2], 16).unwrap_or(255); }
             }
             "--keep-orientation" => a.opts.keep_orientation = true,
+            "--exact" => a.opts.exact = true,
             "--all-frames" => a.opts.all_frames = true,
             "--lenient" => a.opts.lim.lenient = true,
             "--allow-polyglot" => a.opts.allow_polyglot = true,

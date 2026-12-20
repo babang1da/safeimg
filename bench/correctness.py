@@ -20,7 +20,6 @@ def jpeg_class(d):
             sof = 'progressive' if m == 0xC2 else 'baseline'; comps = d[i + 9]
             if comps == 3:
                 s = [d[i + 11 + 3 * k] for k in range(3)]; sub = {0x11: '4:4:4', 0x21: '4:2:2', 0x12: '4:4:0', 0x22: '4:2:0'}.get(s[0], 'other')
-            break
         if m == 0xDA: break
         i += 2 + L
     c = {1: 'gray', 3: sub, 4: 'CMYK'}.get(comps, '?')

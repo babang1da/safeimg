@@ -19,12 +19,14 @@ pub struct Opts {
     pub allow_polyglot: bool,
     pub bg: [u8; 3],
     pub format: String,
+    /// decode JPEG at full size even when the result will be shrunk (no DCT-domain pre-scaling)
+    pub exact: bool,
 }
 
 impl Opts {
     pub fn new() -> Opts {
         Opts { lim: Limits::default_limits(), max_side: 0, box_w: 0, box_h: 0, filter: Filter::Lanczos, quality: 85, sub444: false,
-               keep_orientation: false, all_frames: false, allow_polyglot: false, bg: [255, 255, 255], format: String::new() }
+               keep_orientation: false, all_frames: false, allow_polyglot: false, bg: [255, 255, 255], format: String::new(), exact: false }
     }
 }
 
@@ -92,7 +94,7 @@ pub fn process_image(img: &Img, fw: usize, fh: usize, orientation: u32, o: &Opts
 
 /// Largest JPEG decode scale (1, 2, 4, 8) that still leaves at least the target size.
 fn pick_denom(d: &[u8], o: &Opts) -> u32 {
-    if report::sniff(d) != "jpeg" || (o.max_side == 0 && o.box_w == 0) || o.all_frames && false { return 1; }
+    if o.exact || report::sniff(d) != "jpeg" || (o.max_side == 0 && o.box_w == 0) { return 1; }
     let (fw, fh) = match crate::jpegdec::peek(d) { Some(x) => x, None => return 1 };
     if fw == 0 || fh == 0 { return 1; }
     // orientation is not known yet: use the larger box side for both axes (conservative)

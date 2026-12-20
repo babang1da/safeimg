@@ -23,6 +23,7 @@ def cli(args):
     return dt, ru.ru_maxrss / 1024, os.waitstatus_to_exitcode(st), ru.ru_utime + ru.ru_stime
 tools = {}
 tools['safeimg'] = lambda f: cli([binp, f, '-o', out, '--max-side', '1024', '--quality', '85'])
+tools['safeimg --exact'] = lambda f: cli([binp, f, '-o', out, '--max-side', '1024', '--quality', '85', '--exact'])
 magick = os.environ.get('MAGICK')
 if magick and os.path.exists(magick):
     tools['ImageMagick'] = lambda f: cli([magick, f, '-thumbnail', '1024x1024', '-quality', '85', out])

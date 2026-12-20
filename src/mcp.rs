@@ -27,7 +27,7 @@ fn call_check(a: &J) -> String {
     if path.is_empty() { return tool_text("error: `path` is required; fix: pass the image file path", true); }
     let o = opts_from(a);
     let an = match pipeline::read_input(path, &o.lim) {
-        Ok(d) => report::analyze(path, &d, &o.lim, true, o.allow_polyglot),
+        Ok(d) => report::analyze(path, &d, &o.lim, false, o.allow_polyglot),
         Err(e) => { let mut x = report::analyze(path, &[], &o.lim, false, false); x.error = Some(e.clone()); x.reason = e; x.decision = "rejected".to_string(); x.detected = "unknown".to_string(); x.bytes = 0; x }
     };
     tool_text(&report::to_json(&an), false)

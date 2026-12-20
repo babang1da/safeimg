@@ -7,7 +7,7 @@ use crate::report::{self, Analysis};
 
 const HELP: &str = "safeimg: untrusted images in, clean images out
 usage:
-  safeimg IN -o OUT.png|OUT.jpg [options]     decode IN with memory-safe parsers, re-encode a clean image
+  safeimg IN -o OUT.png|OUT.jpg [options]     decode IN with memory-safe parsers, re-encode a clean image (IN or OUT may be - for stdin/stdout)
   safeimg check IN... [--json]                threat report only, writes nothing
   safeimg batch DIR -o OUTDIR [-r] [options]  clean every image in a directory (also: safeimg IN1 IN2... -o OUTDIR)
   safeimg mcp                                 MCP server on stdio (tools: safeimg_check, safeimg_clean)
@@ -17,7 +17,7 @@ options:
   --size WxH          shrink to fit inside WxH
   --filter F          lanczos (default) | area | bilinear | nearest
   --quality Q         JPEG quality 1-100 (default 85);  --444  no chroma subsampling
-  --format png|jpg    output format for batch mode and extension-less -o (default png)
+  --format png|jpg    output format for batch mode and extension-less -o (default: JPEG in -> JPEG out, everything else PNG)
   --bg RRGGBB         background for transparent pixels when writing JPEG (default ffffff)
   --keep-orientation  do not apply the EXIF orientation
   --all-frames        write every GIF frame as OUT-000.png, OUT-001.png, ...
@@ -159,7 +159,6 @@ fn list_dir(dir: &str, rec: bool, out: &mut Vec<String>, depth: usize) {
 fn batch(files: Vec<String>, root: &str, a: &Args) -> i32 {
     let outdir = match &a.out { Some(o) => o.trim_end_matches('/').to_string(), None => { eprintln!("error: batch mode needs -o OUTDIR; fix: safeimg batch photos/ -o clean/"); return 2; } };
     if std::fs::create_dir_all(&outdir).is_err() { eprintln!("error: cannot create {}", outdir); return 2; }
-    let fmt_ext = if a.opts.format == "jpeg" { "jpg" } else { "png" };
     let (mut ok, mut rej, mut errs) = (0usize, 0usize, 0usize);
     let mut used: Vec<String> = Vec::new();
     let mut jsons: Vec<String> = Vec::new();
@@ -170,6 +169,7 @@ fn batch(files: Vec<String>, root: &str, a: &Args) -> i32 {
         let stem = match base.rfind('.') { Some(i) if i > 0 => base[..i].to_string(), _ => base.clone() };
         let target_dir = if dirpart.is_empty() { outdir.clone() } else { format!("{}/{}", outdir, dirpart) };
         if !dirpart.is_empty() && std::fs::create_dir_all(&target_dir).is_err() { eprintln!("error: cannot create {}", target_dir); errs += 1; continue; }
+        let fmt_ext = if a.opts.format == "jpeg" || (a.opts.format.is_empty() && report::ext_format(&base) == "jpeg") { "jpg" } else { "png" };
         let mut out = format!("{}/{}.{}", target_dir, stem, fmt_ext);
         let mut n = 1;
         while used.contains(&out) { out = format!("{}/{}-{}.{}", target_dir, stem, n, fmt_ext); n += 1; }
@@ -191,7 +191,7 @@ fn check(a: &Args) -> i32 {
     for f in files.iter() {
         let d = pipeline::read_input(f, &a.opts.lim);
         let an = match d {
-            Ok(d) => report::analyze(f, &d, &a.opts.lim, true, a.opts.allow_polyglot),
+            Ok(d) => report::analyze(f, &d, &a.opts.lim, false, a.opts.allow_polyglot),
             Err(e) => { let mut x = report::analyze(f, &[], &a.opts.lim, false, false); x.error = Some(e.clone()); x.reason = e; x.decision = "rejected".to_string(); x.detected = "unknown".to_string(); x.bytes = 0; x }
         };
         if an.decision != "clean" { rc = 1; }
@@ -240,6 +240,7 @@ pub fn run(args: Vec<String>) -> i32 {
     let _ = out_is_dir;
     let out = match &a.out { Some(o) => o.clone(), None => { eprintln!("error: no output; fix: safeimg {} -o clean.png (or `safeimg check {}` for a report only)", a.inputs[0], a.inputs[0]); return 2; } };
     let (rc, msg) = run_one(&a.inputs[0], &out, &a);
-    if rc == 0 { println!("{}", msg); } else if rc == 1 && a.json { println!("{}", msg); } else if a.json { println!("{}", msg); } else { eprintln!("{}", msg); }
+    if out == "-" { eprintln!("{}", msg); }
+    else if rc == 0 || a.json { println!("{}", msg); } else { eprintln!("{}", msg); }
     rc
 }

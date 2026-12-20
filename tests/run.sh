@@ -86,7 +86,7 @@ t "gif all frames"     0 "g2-002.png"                     $F/anim.gif -o g2.png 
 # batch
 mkdir -p in sub; cp $F/plain.png $F/plain.jpg $F/jpeg_plus_php.jpg $F/photo_gps.jpg in/
 t "batch"              1 "3 cleaned, 1 rejected"          batch in -o outdir --max-side 64
-[ -e outdir/plain.png ] && [ -e outdir/photo_gps.png ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL batch outputs"; }
+[ -e outdir/plain.png ] && [ -e outdir/photo_gps.jpg ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL batch outputs"; }
 t "batch json"         1 '"decision":"rejected"'          batch in -o outdir2 --json
 # json output of a conversion
 t "convert json"       0 '"output":[{"path":"j.png","format":"png","width":80,"height":60' $F/plain.png -o j.png --max-side 80 --json

@@ -123,7 +123,7 @@ pub fn clean(inp: &str, outp: &str, o: &Opts) -> (Analysis, Vec<OutFile>, Option
     let dec = match a.decoded.take() { Some(x) => x, None => return (a, Vec::new(), Some("internal: no decoded image".to_string())) };
     let orient = dec.info.orientation;
     let (fw, fh) = (dec.info.width as usize, dec.info.height as usize);
-    let profile = if dec.info.icc_data.is_empty() { None } else { crate::icc::parse(&dec.info.icc_data) };
+    let profile = if dec.info.icc_data.is_empty() || dec.info.color.starts_with("gray") { None } else { crate::icc::parse(&dec.info.icc_data) };
     let mut outs: Vec<OutFile> = Vec::new();
     let multi = dec.frames.len() > 1;
     let ext = if fmt == "jpeg" { "jpg" } else { "png" };

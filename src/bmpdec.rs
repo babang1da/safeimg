@@ -54,6 +54,7 @@ pub fn decode(d: &[u8], lim: &Limits) -> R<Decoded> {
         for i in 0..ncol { let o = pos + i * palsz; pal.push(d[o + 2]); pal.push(d[o + 1]); pal.push(d[o]); }
     }
     if off < 14 || off > d.len() { return err("bad_bmp", "pixel data offset is outside the file"); }
+    if off > pos && info.regions.len() < 4096 { info.regions.push((pos + if bpp <= 8 { ncol * palsz } else { 0 }, off)); }
     let data = &d[off..];
     let mut img = Img::new(wu, hu);
     let row = |y: usize| -> usize { if topdown { y } else { hu - 1 - y } };

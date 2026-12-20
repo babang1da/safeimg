@@ -342,7 +342,12 @@ pub fn decode(d: &[u8], lim: &Limits) -> R<Decoded> {
     let mut nseg = 0usize;
     while pos < d.len() {
         // find marker
-        if d[pos] != 0xFF { pos += 1; if scans == 0 && nseg < 1000 { info.warnings.push("garbage between markers".to_string()); nseg += 1; } continue; }
+        if d[pos] != 0xFF {
+            let mut q = pos; while q < d.len() && d[q] != 0xFF { q += 1; }
+            if nseg < 1000 { info.warnings.push(format!("{} bytes of garbage between markers at offset {}", q - pos, pos)); nseg += 1; }
+            if info.regions.len() < 4096 { info.regions.push((pos, q)); }
+            pos = q; continue;
+        }
         if pos + 1 >= d.len() { break; }
         let m = d[pos + 1];
         if m == 0xFF { pos += 1; continue; }
@@ -355,6 +360,7 @@ pub fn decode(d: &[u8], lim: &Limits) -> R<Decoded> {
         let len = be16(d, pos + 2);
         if len < 2 || pos + 2 + len > d.len() { return err("truncated", &format!("segment 0xFF{:02X} is cut off or has a bad length", m)); }
         let seg = &d[pos + 4..pos + 2 + len];
+        if (m >= 0xE0 || (m != 0xC0 && m != 0xC1 && m != 0xC2 && m != 0xC4 && m != 0xDB && m != 0xDD && m != 0xDA)) && info.regions.len() < 4096 { info.regions.push((pos, pos + 2 + len)); }
         match m {
             0xC0 | 0xC1 | 0xC2 => {
                 if got_sof { return err("bad_jpeg", "second frame header"); }
@@ -387,8 +393,7 @@ pub fn decode(d: &[u8], lim: &Limits) -> R<Decoded> {
                 for c in comps.iter() { coefs.push(vec![0i16; c.bw * c.bh * 64]); }
                 got_sof = true;
                 info.width = w as u64; info.height = h as u64;
-                info.color = match nc { 1 => "gray", 3 => "ycbcr", _ => "cmyk" }.to_string();
-                info.meta.push(("jpeg.mode".to_string(), if prog { "progressive".to_string() } else { "baseline".to_string() }));
+                info.color = format!("{}{}", match nc { 1 => "gray", 3 => "ycbcr", _ => "cmyk" }, if prog { ", progressive" } else { "" });
             }
             0xC3 | 0xC5 | 0xC6 | 0xC7 | 0xC9 | 0xCA | 0xCB | 0xCD | 0xCE | 0xCF => {
                 return err("unsupported", &format!("JPEG process SOF{} (lossless, hierarchical or arithmetic coding) is not supported", m - 0xC0));
@@ -579,6 +584,6 @@ pub fn decode(d: &[u8], lim: &Limits) -> R<Decoded> {
         }
     }
     let _ = flt(0);
-    if nc == 4 { info.color = if adobe >= 0 { "cmyk (Adobe)".to_string() } else { "cmyk".to_string() }; }
+    if nc == 4 { info.color = format!("{}{}", if adobe >= 0 { "cmyk (Adobe)" } else { "cmyk" }, if prog { ", progressive" } else { "" }); }
     Ok(Decoded { frames: vec![img], info })
 }

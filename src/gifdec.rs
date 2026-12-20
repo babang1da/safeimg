@@ -81,6 +81,7 @@ pub fn decode(d: &[u8], lim: &Limits, all_frames: bool) -> R<Decoded> {
         let b = d[pos]; pos += 1;
         if b == 0x3B { trailer = true; break; }
         if b == 0x21 {
+            let ext_start = pos - 1;
             if pos >= d.len() { return err("truncated", "extension is cut off"); }
             let label = d[pos]; pos += 1;
             if label == 0xF9 {
@@ -97,6 +98,7 @@ pub fn decode(d: &[u8], lim: &Limits, all_frames: bool) -> R<Decoded> {
                 pos = sub_blocks(d, pos, None)?;
                 info.meta.push(("gif.plaintext".to_string(), "plain text extension".to_string()));
             } else { pos = sub_blocks(d, pos, None)?; }
+            if label != 0xF9 && info.regions.len() < 4096 { info.regions.push((ext_start, pos)); }
             continue;
         }
         if b != 0x2C {

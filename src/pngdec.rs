@@ -70,6 +70,7 @@ pub fn decode(d: &[u8], lim: &Limits) -> R<Decoded> {
         }
         if !seen_ihdr && ty != b"IHDR" { return err("bad_chunk_order", "first chunk is not IHDR"); }
         if seen_idat && ty != b"IDAT" { idat_closed = true; }
+        if ty != b"IDAT" && ty != b"IHDR" && ty != b"PLTE" && ty != b"IEND" && info.regions.len() < 4096 { info.regions.push((pos, pos + 12 + len)); }
         match ty {
             b"IHDR" => {
                 if seen_ihdr { return err("bad_chunk_order", "second IHDR"); }

@@ -125,8 +125,11 @@ fn paeth(a: i32, b: i32, c: i32) -> i32 {
 }
 
 /// Encode an RGB8 image as PNG.
-pub fn encode_rgb(w: usize, h: usize, rgb: &[u8]) -> Vec<u8> {
-    let stride = w * 3;
+pub fn encode_rgb(w: usize, h: usize, rgb: &[u8]) -> Vec<u8> { encode(w, h, 3, rgb) }
+
+/// Encode 1 (gray), 3 (RGB) or 4 (RGBA) 8-bit channels as PNG.
+pub fn encode(w: usize, h: usize, ch: usize, rgb: &[u8]) -> Vec<u8> {
+    let stride = w * ch;
     let mut raw: Vec<u8> = Vec::with_capacity((stride + 1) * h);
     let zero = vec![0u8; stride];
     for y in 0..h {
@@ -138,21 +141,22 @@ pub fn encode_rgb(w: usize, h: usize, rgb: &[u8]) -> Vec<u8> {
             raw.extend_from_slice(&zero);
             continue;
         }
-        if stride > 3 && row[3..] == row[..stride - 3] {
+        if stride > ch && row[ch..] == row[..stride - ch] {
             // one repeated pixel: filter "Sub" is its first pixel then zeros
             raw.push(1);
-            raw.extend_from_slice(&row[..3]);
-            raw.extend_from_slice(&zero[..stride - 3]);
+            raw.extend_from_slice(&row[..ch]);
+            raw.extend_from_slice(&zero[..stride - ch]);
             continue;
         }
-        let mut s_sub: u32 = (row[0] as i8).unsigned_abs() as u32 + (row[1] as i8).unsigned_abs() as u32 + (row[2] as i8).unsigned_abs() as u32;
-        for (a, b) in row[3..].iter().zip(row[..stride - 3].iter()) { s_sub += (a.wrapping_sub(*b) as i8).unsigned_abs() as u32; }
+        let mut s_sub: u32 = 0;
+        for k in 0..ch { s_sub += (row[k] as i8).unsigned_abs() as u32; }
+        for (a, b) in row[ch..].iter().zip(row[..stride - ch].iter()) { s_sub += (a.wrapping_sub(*b) as i8).unsigned_abs() as u32; }
         let mut s_up: u32 = 0;
         for (a, b) in row.iter().zip(up.iter()) { s_up += (a.wrapping_sub(*b) as i8).unsigned_abs() as u32; }
         if s_sub < s_up {
             raw.push(1);
-            raw.extend_from_slice(&row[..3]);
-            raw.extend(row[3..].iter().zip(row[..stride - 3].iter()).map(|(a, b)| a.wrapping_sub(*b)));
+            raw.extend_from_slice(&row[..ch]);
+            raw.extend(row[ch..].iter().zip(row[..stride - ch].iter()).map(|(a, b)| a.wrapping_sub(*b)));
         } else {
             raw.push(2);
             raw.extend(row.iter().zip(up.iter()).map(|(a, b)| a.wrapping_sub(*b)));
@@ -167,7 +171,7 @@ pub fn encode_rgb(w: usize, h: usize, rgb: &[u8]) -> Vec<u8> {
     let mut ihdr: Vec<u8> = Vec::new();
     ihdr.extend_from_slice(&(w as u32).to_be_bytes());
     ihdr.extend_from_slice(&(h as u32).to_be_bytes());
-    ihdr.extend_from_slice(&[8, 2, 0, 0, 0]);
+    ihdr.extend_from_slice(&[8, if ch == 1 { 0 } else if ch == 3 { 2 } else { 6 }, 0, 0, 0]);
     chunk(&mut out, &t, b"IHDR", &ihdr);
     chunk(&mut out, &t, b"IDAT", &z);
     chunk(&mut out, &t, b"IEND", &[]);

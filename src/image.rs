@@ -62,12 +62,14 @@ pub struct Info {
     /// byte offset one past the end of the image data, if the decoder found one
     pub end: usize,
     pub icc: bool,
+    /// byte ranges that are not pixel data (metadata, comments, gaps): polyglot signs are searched here and in trailing data
+    pub regions: Vec<(usize, usize)>,
 }
 
 impl Info {
     pub fn new(format: &str) -> Info {
         Info { format: format.to_string(), width: 0, height: 0, frames: 1, bit_depth: 8, color: String::new(),
-               orientation: 1, meta: Vec::new(), warnings: Vec::new(), end: 0, icc: false }
+               orientation: 1, meta: Vec::new(), warnings: Vec::new(), end: 0, icc: false, regions: Vec::new() }
     }
 }
 

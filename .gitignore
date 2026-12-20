@@ -7,3 +7,4 @@ __pycache__/
 *.log
 # bench raw outputs: only what the README uses is committed (bench/summary.png, results.*)
 bench/out/
+core.*

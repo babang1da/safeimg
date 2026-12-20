@@ -159,9 +159,12 @@ pub fn analyze(name: &str, d: &[u8], lim: &Limits, all_frames: bool, allow_polyg
     let end;
     match res {
         Ok(dec) => { end = if dec.info.end > 0 && dec.info.end <= d.len() { dec.info.end } else { d.len() }; a.info = Some(dec.info.clone()); a.decoded = Some(dec); }
-        Err(e) => { a.error = Some(e); end = d.len(); }
+        Err(e) => {
+            a.error = Some(e);
+            if detected == "webp" { let i = crate::webp::probe(d); if i.width > 0 { end = if i.end > 0 && i.end <= d.len() { i.end } else { d.len() }; a.info = Some(i); } else { end = d.len(); } } else { end = d.len(); }
+        }
     }
-    if a.error.is_none() && end < d.len() { let k = trailing_kind(&d[end..]); a.trailing = Some((end, d.len() - end, k)); }
+    if (a.error.is_none() || a.info.is_some()) && end < d.len() { let k = trailing_kind(&d[end..]); a.trailing = Some((end, d.len() - end, k)); }
     let regs: Vec<(usize, usize)> = match &a.info { Some(i) => i.regions.clone(), None => Vec::new() };
     a.hits = polyglot(d, end, &regs);
     decision(&mut a, allow_polyglot);

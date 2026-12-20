@@ -1,24 +1,35 @@
+#![dialect(Rust)]
 // zlib / DEFLATE decoder (RFC 1950/1951). The output size is capped by the caller, so a bomb cannot allocate more.
 use crate::image::*;
 
 struct Bits<'a> { d: &'a [u8], pos: usize, acc: u64, n: u32, over: u32 }
 
 impl<'a> Bits<'a> {
+    #[never_panics]
     fn refill(&mut self) {
         while self.n <= 56 {
             if self.pos < self.d.len() { self.acc |= (self.d[self.pos] as u64) << self.n; self.pos += 1; }
-            else { self.over += 8; }
+            else { self.over = self.over.saturating_add(8); }
             self.n += 8;
         }
     }
-    /// Take n (<= 32) bits. Bits past the end of the input are zero and count as an overrun.
-    fn take(&mut self, n: u32) -> R<u32> {
-        if self.n < n { self.refill(); }
-        let v = (self.acc & ((1u64 << n) - 1)) as u32;
-        self.acc >>= n; self.n -= n;
-        if self.overrun() { return err("truncated", "deflate stream ends early"); }
-        Ok(v)
+    /// Take k (<= 32) bits. Bits past the end of the input are zero and count as an overrun (None).
+    /// Proved never to panic, for any state and any k.
+    #[never_panics]
+    fn take_opt(&mut self, k: u32) -> Option<u32> {
+        if k > 32 { return None; }
+        if self.n < k { self.refill(); }
+        if self.n < k { return None; }
+        let mask = if k == 0 { 0u64 } else { u64::MAX >> (64 - k) };
+        let v = (self.acc & mask) as u32;
+        self.acc >>= k; self.n -= k;
+        if self.n < self.over { return None; }
+        Some(v)
     }
+    fn take(&mut self, k: u32) -> R<u32> {
+        match self.take_opt(k) { Some(v) => Ok(v), None => err("truncated", "deflate stream ends early") }
+    }
+    #[never_panics]
     fn overrun(&self) -> bool { self.n < self.over }
 }
 

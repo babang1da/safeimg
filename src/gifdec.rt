@@ -1,7 +1,12 @@
+#![dialect(Rust)]
 // GIF decoder (87a/89a): LZW, interlace, transparency, local palettes, disposal. First frame only, or all frames.
 use crate::image::*;
 
-fn le16(d: &[u8], o: usize) -> usize { if o + 2 > d.len() { 0 } else { d[o] as usize | (d[o + 1] as usize) << 8 } }
+#[never_panics]
+fn le16(d: &[u8], o: usize) -> usize {
+    if d.len() < 2 || o > d.len() - 2 { return 0; }
+    d[o] as usize | (d[o + 1] as usize) << 8
+}
 
 fn text(d: &[u8]) -> String {
     let mut s = String::new();

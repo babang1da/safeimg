@@ -1,9 +1,18 @@
+#![dialect(Rust)]
 // WebP: RIFF container analysis and a VP8L (lossless) decoder. Lossy VP8 and animation are reported but not decoded.
 use crate::image::*;
 use crate::exif;
 
-fn le32(d: &[u8], o: usize) -> usize { if o + 4 > d.len() { 0 } else { d[o] as usize | (d[o + 1] as usize) << 8 | (d[o + 2] as usize) << 16 | (d[o + 3] as usize) << 24 } }
-fn le24(d: &[u8], o: usize) -> usize { if o + 3 > d.len() { 0 } else { d[o] as usize | (d[o + 1] as usize) << 8 | (d[o + 2] as usize) << 16 } }
+#[never_panics]
+fn le32(d: &[u8], o: usize) -> usize {
+    if d.len() < 4 || o > d.len() - 4 { return 0; }
+    d[o] as usize | (d[o + 1] as usize) << 8 | (d[o + 2] as usize) << 16 | (d[o + 3] as usize) << 24
+}
+#[never_panics]
+fn le24(d: &[u8], o: usize) -> usize {
+    if d.len() < 3 || o > d.len() - 3 { return 0; }
+    d[o] as usize | (d[o + 1] as usize) << 8 | (d[o + 2] as usize) << 16
+}
 
 struct Chunk { tag: [u8; 4], start: usize, len: usize }
 
@@ -48,20 +57,29 @@ pub fn probe(d: &[u8]) -> Info {
 
 struct Br<'a> { d: &'a [u8], pos: usize, acc: u64, n: u32, over: u32 }
 impl<'a> Br<'a> {
+    #[never_panics]
     fn refill(&mut self) {
         while self.n <= 56 {
-            if self.pos < self.d.len() { self.acc |= (self.d[self.pos] as u64) << self.n; self.pos += 1; } else { self.over += 8; }
+            if self.pos < self.d.len() { self.acc |= (self.d[self.pos] as u64) << self.n; self.pos += 1; } else { self.over = self.over.saturating_add(8); }
             self.n += 8;
         }
     }
+    #[never_panics]
     fn bad(&self) -> bool { self.n < self.over }
-    fn get(&mut self, k: u32) -> R<u32> {
-        if k == 0 { return Ok(0); }
+    /// Take k (<= 32) bits, or None past the end of the data. Proved never to panic.
+    #[never_panics]
+    fn get_opt(&mut self, k: u32) -> Option<u32> {
+        if k > 32 { return None; }
         if self.n < k { self.refill(); }
-        let v = (self.acc & ((1u64 << k) - 1)) as u32;
+        if self.n < k { return None; }
+        let mask = if k == 0 { 0u64 } else { u64::MAX >> (64 - k) };
+        let v = (self.acc & mask) as u32;
         self.acc >>= k; self.n -= k;
-        if self.bad() { return err("truncated", "WebP lossless data ends early"); }
-        Ok(v)
+        if self.n < self.over { return None; }
+        Some(v)
+    }
+    fn get(&mut self, k: u32) -> R<u32> {
+        match self.get_opt(k) { Some(v) => Ok(v), None => err("truncated", "WebP lossless data ends early") }
     }
 }
 
@@ -246,16 +264,21 @@ fn read_image(b: &mut Br, xs: usize, ys: usize, top: bool) -> R<Vec<u32>> {
     Ok(out)
 }
 
+#[never_panics]
 fn avg2(a: u32, b: u32) -> u32 {
-    let mut r = 0u32;
-    for s in [0u32, 8, 16, 24] { r |= ((((a >> s) & 255) + ((b >> s) & 255)) / 2) << s; }
-    r
+    ((a & 255) + (b & 255)) / 2
+        | ((((a >> 8) & 255) + ((b >> 8) & 255)) / 2) << 8
+        | ((((a >> 16) & 255) + ((b >> 16) & 255)) / 2) << 16
+        | ((((a >> 24) & 255) + ((b >> 24) & 255)) / 2) << 24
 }
+#[never_panics]
 fn clamp8(v: i32) -> u32 { if v < 0 { 0 } else if v > 255 { 255 } else { v as u32 } }
+#[never_panics]
 fn add_px(a: u32, b: u32) -> u32 {
-    let mut r = 0u32;
-    for s in [0u32, 8, 16, 24] { r |= ((((a >> s) & 255) + ((b >> s) & 255)) & 255) << s; }
-    r
+    (((a & 255) + (b & 255)) & 255)
+        | ((((a >> 8) & 255) + ((b >> 8) & 255)) & 255) << 8
+        | ((((a >> 16) & 255) + ((b >> 16) & 255)) & 255) << 16
+        | ((((a >> 24) & 255) + ((b >> 24) & 255)) & 255) << 24
 }
 fn predict(mode: u32, l: u32, t: u32, tr: u32, tl: u32) -> u32 {
     match mode {

@@ -1,11 +1,13 @@
+#![dialect(Rust)]
 // PNG decoder: all color types, bit depths 1-16, Adam7 interlace, tRNS. Output RGBA8.
 use crate::image::*;
 use crate::inflate;
 use crate::exif;
 use crate::pngenc;
 
+#[never_panics]
 fn be32(d: &[u8], o: usize) -> u32 {
-    if o + 4 > d.len() { return 0; }
+    if d.len() < 4 || o > d.len() - 4 { return 0; }
     (d[o] as u32) << 24 | (d[o + 1] as u32) << 16 | (d[o + 2] as u32) << 8 | d[o + 3] as u32
 }
 
@@ -19,15 +21,19 @@ fn sample(cur: &[u8], i: usize, depth: usize) -> u32 {
     }
 }
 
+#[never_panics]
 fn scale(v: u32, depth: usize) -> u8 {
     if depth == 8 { v as u8 }
-    else if depth == 16 { ((v * 255 + 32767) / 65535) as u8 }
-    else { (v * 255 / ((1u32 << depth) - 1)) as u8 }
+    else if depth == 16 { ((v as u64 * 255 + 32767) / 65535) as u8 }
+    else if depth >= 1 && depth <= 4 { ((v as u64 * 255) / ((1u64 << depth) - 1)) as u8 }
+    else { 0 }
 }
 
+#[never_panics]
 fn paeth(a: i32, b: i32, c: i32) -> i32 {
-    let p = a + b - c;
-    let (pa, pb, pc) = ((p - a).abs(), (p - b).abs(), (p - c).abs());
+    let (a64, b64, c64) = (a as i64, b as i64, c as i64);
+    let p = a64 + b64 - c64;
+    let (pa, pb, pc) = ((p - a64).abs(), (p - b64).abs(), (p - c64).abs());
     if pa <= pb && pa <= pc { a } else if pb <= pc { b } else { c }
 }
 

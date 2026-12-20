@@ -1,3 +1,4 @@
+#![dialect(Rust)]
 // Image operations: orientation, resize (Lanczos / area / bilinear / nearest), compositing.
 use crate::image::*;
 
@@ -121,6 +122,7 @@ fn coefs(insz: usize, outsz: usize, f: Filter) -> Vec<Coef> {
     v
 }
 
+#[never_panics]
 fn q8(v: f32) -> u8 { let r = v + 0.5; if r <= 0.0 { 0 } else if r >= 255.0 { 255 } else { r as u8 } }
 
 /// Resize to (nw, nh). Downscaling by 4x or more first box-reduces by an integer factor (like Pillow's reducing_gap).
@@ -176,8 +178,9 @@ pub fn resize(src: &Img, nw: usize, nh: usize, f: Filter) -> Img {
 }
 
 /// Size that fits inside max_side x max_side, keeping the aspect ratio. Never enlarges.
+#[never_panics]
 pub fn fit(w: usize, h: usize, max_side: usize) -> (usize, usize) {
-    if max_side == 0 || (w <= max_side && h <= max_side) { return (w, h); }
-    if w >= h { (max_side, ((h as u64 * max_side as u64 + w as u64 / 2) / w as u64).max(1) as usize) }
-    else { (((w as u64 * max_side as u64 + h as u64 / 2) / h as u64).max(1) as usize, max_side) }
+    if max_side == 0 || w == 0 || h == 0 || (w <= max_side && h <= max_side) { return (w, h); }
+    if w >= h { (max_side, ((h as u128 * max_side as u128 + w as u128 / 2) / w as u128).max(1) as usize) }
+    else { (((w as u128 * max_side as u128 + h as u128 / 2) / h as u128).max(1) as usize, max_side) }
 }

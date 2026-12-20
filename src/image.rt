@@ -1,3 +1,4 @@
+#![dialect(Rust)]
 // Core types: decoded image, limits, error convention.
 // Errors are plain strings of the form "code: message" so the report can split them.
 
@@ -21,17 +22,24 @@ impl Limits {
     pub fn default_limits() -> Limits {
         Limits { max_pixels: 40_000_000, max_dim: 32_768, max_bytes: 128 * 1024 * 1024, max_frames: 500, lenient: false, denom: 1 }
     }
+    /// The decision behind `check_dims`: 0 = fine, 1 = zero size, 2 = a side is over `max_dim`, 3 = too many pixels.
+    /// Proved never to panic for any inputs (no overflow in the product, whatever the limits are).
+    #[never_panics]
+    pub fn dims_verdict(&self, w: u64, h: u64) -> u8 {
+        if w == 0 || h == 0 { return 1; }
+        if w > self.max_dim || h > self.max_dim { return 2; }
+        if w.saturating_mul(h) > self.max_pixels { return 3; }
+        0
+    }
+
     /// Check dimensions before any allocation. Returns the pixel count.
     pub fn check_dims(&self, w: u64, h: u64) -> R<usize> {
-        if w == 0 || h == 0 { return err("bad_dimensions", "image has a zero width or height"); }
-        if w > self.max_dim || h > self.max_dim {
-            return err("too_large", &format!("{}x{} exceeds the maximum dimension {}", w, h, self.max_dim));
+        match self.dims_verdict(w, h) {
+            1 => err("bad_dimensions", "image has a zero width or height"),
+            2 => err("too_large", &format!("{}x{} exceeds the maximum dimension {}", w, h, self.max_dim)),
+            3 => err("too_many_pixels", &format!("{}x{} = {} pixels exceeds the limit {}", w, h, w.saturating_mul(h), self.max_pixels)),
+            _ => Ok(w.saturating_mul(h) as usize),
         }
-        let px = w * h;
-        if px > self.max_pixels {
-            return err("too_many_pixels", &format!("{}x{} = {} pixels exceeds the limit {}", w, h, px, self.max_pixels));
-        }
-        Ok(px as usize)
     }
 }
 

@@ -1,11 +1,14 @@
+#![dialect(Rust)]
 // EXIF / TIFF reader: orientation and privacy-relevant tags. Every read is bounds-checked and returns None past the end.
 use crate::image::*;
 
+#[never_panics]
 fn u16_at(d: &[u8], o: usize, le: bool) -> Option<u32> {
     let e = o.checked_add(2)?;
     if e > d.len() { return None; }
     Some(if le { d[o] as u32 | (d[o + 1] as u32) << 8 } else { (d[o] as u32) << 8 | d[o + 1] as u32 })
 }
+#[never_panics]
 fn u32_at(d: &[u8], o: usize, le: bool) -> Option<u32> {
     let e = o.checked_add(4)?;
     if e > d.len() { return None; }

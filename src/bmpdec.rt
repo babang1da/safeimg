@@ -1,13 +1,24 @@
+#![dialect(Rust)]
 // BMP decoder: 1/4/8-bit palette (incl. RLE4/RLE8), 16/24/32-bit, BITFIELDS, top-down and bottom-up, OS/2 core header.
 use crate::image::*;
 
-fn le16(d: &[u8], o: usize) -> u32 { if o + 2 > d.len() { 0 } else { d[o] as u32 | (d[o + 1] as u32) << 8 } }
-fn le32(d: &[u8], o: usize) -> u32 { if o + 4 > d.len() { 0 } else { d[o] as u32 | (d[o + 1] as u32) << 8 | (d[o + 2] as u32) << 16 | (d[o + 3] as u32) << 24 } }
+#[never_panics]
+fn le16(d: &[u8], o: usize) -> u32 {
+    if d.len() < 2 || o > d.len() - 2 { return 0; }
+    d[o] as u32 | (d[o + 1] as u32) << 8
+}
+#[never_panics]
+fn le32(d: &[u8], o: usize) -> u32 {
+    if d.len() < 4 || o > d.len() - 4 { return 0; }
+    d[o] as u32 | (d[o + 1] as u32) << 8 | (d[o + 2] as u32) << 16 | (d[o + 3] as u32) << 24
+}
 
+#[never_panics]
 fn mask_ext(v: u32, m: u32) -> u8 {
     if m == 0 { return 0; }
     let sh = m.trailing_zeros();
     let bits = (m >> sh).trailing_ones();
+    if bits == 0 || bits > 32 { return 0; }
     let x = ((v & m) >> sh) as u64 & ((1u64 << bits) - 1);
     if bits >= 8 { (x >> (bits - 8)) as u8 } else { (x * 255 / ((1u64 << bits) - 1)) as u8 }
 }

@@ -2,8 +2,8 @@
  "stats": {
   "Pillow": {
    "files": 992,
-   "clean": 578,
-   "rejected": 414,
+   "clean": 581,
+   "rejected": 411,
    "crashes": 0,
    "reasons": {
     "unsupported_format": 394,
@@ -14,8 +14,7 @@
     "corrupt": 1,
     "bad_gif": 1,
     "too_large": 2,
-    "unsupported": 3,
-    "polyglot": 3
+    "unsupported": 3
    },
    "runs": 2976
   },
@@ -98,5 +97,5 @@
   }
  },
  "crashes": [],
- "slowest_s": 0.5621357401832938
+ "slowest_s": 0.6119222259148955
 }

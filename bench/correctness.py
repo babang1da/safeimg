@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Decoder correctness: safeimg vs Pillow (libjpeg-turbo / libpng / giflib-style GIF / libwebp) on a test set.
+"""Decoder correctness: safeimg vs Pillow (libjpeg-turbo, libwebp, and Pillow's own PNG/GIF/BMP decoders) on a test set.
 usage: correctness.py BIN TESTSET_DIR [OUT_DIR]        (Pillow from $PILLOW_PATH or ~/safeimg-pylib)
 For every file: decode with safeimg (no resize) and with Pillow, compare RGBA pixels where both are not fully transparent.
 Reports per class: files, bit-identical, minimum PSNR (dB), maximum absolute difference of any channel."""

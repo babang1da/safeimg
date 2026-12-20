@@ -1,0 +1,48 @@
+{
+ "images": 62,
+ "pillow": "13.0.0",
+ "results": {
+  "safeimg": {
+   "wall_s": 27.643659652210772,
+   "cpu_s": 27.439487,
+   "wall_ms_per_image": 445.8654782614641,
+   "cpu_ms_per_image": 442.57237096774196,
+   "peak_rss_mb": 120.71875,
+   "failures": 0
+  },
+  "safeimg --exact": {
+   "wall_s": 39.98032327275723,
+   "cpu_s": 39.519712999999996,
+   "wall_ms_per_image": 644.8439237541489,
+   "cpu_ms_per_image": 637.4147258064515,
+   "peak_rss_mb": 207.2265625,
+   "failures": 0
+  },
+  "ImageMagick": {
+   "wall_s": 46.74717452656478,
+   "cpu_s": 45.99481,
+   "wall_ms_per_image": 753.9866859123351,
+   "cpu_ms_per_image": 741.8517741935483,
+   "peak_rss_mb": 254.48046875,
+   "failures": 0
+  },
+  "Pillow": {
+   "wall_s": 8.6905329329893,
+   "cpu_s": 8.664158402999991,
+   "wall_ms_per_image": 140.16988601595645,
+   "cpu_ms_per_image": 139.74449037096758,
+   "peak_rss_mb": null,
+   "failures": 0
+  },
+  "libvips": {
+   "wall_s": 7.378850237466395,
+   "cpu_s": 7.599567441999987,
+   "wall_ms_per_image": 119.0137135075225,
+   "cpu_ms_per_image": 122.57366841935463,
+   "peak_rss_mb": null,
+   "failures": 0
+  }
+ },
+ "libvips": "8.18.8",
+ "imagemagick": "Version: ImageMagick 7.1.2-38 Q16 x86_64 2de4aad3f:20261213 https://imagemagick.org"
+}

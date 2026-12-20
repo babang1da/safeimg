@@ -47,8 +47,19 @@ pub fn read_input(path: &str, lim: &Limits) -> R<Vec<u8>> {
         return Ok(buf);
     }
     let md = match std::fs::metadata(path) { Ok(m) => m, Err(_) => return err("io", &format!("cannot read {}", path)) };
+    if !md.is_file() { return err("io", &format!("{} is not a regular file (pipe it in with `-` instead)", path)); }
     if md.len() > lim.max_bytes { return err("too_large", &format!("file is {} bytes, the limit is {}", md.len(), lim.max_bytes)); }
-    match std::fs::read(path) { Ok(d) => Ok(d), Err(_) => err("io", &format!("cannot read {}", path)) }
+    let mut f = match std::fs::File::open(path) { Ok(f) => f, Err(_) => return err("io", &format!("cannot read {}", path)) };
+    let mut buf: Vec<u8> = Vec::with_capacity(md.len().min(64 << 20) as usize);
+    let mut chunk = vec![0u8; 1 << 16];
+    loop {
+        let n = match f.read(&mut chunk) { Ok(n) => n, Err(_) => return err("io", &format!("cannot read {}", path)) };
+        if n == 0 { break; }
+        buf.extend_from_slice(&chunk[..n]);
+        // the file may grow while we read it: never hold more than the limit
+        if buf.len() as u64 > lim.max_bytes { return err("too_large", &format!("{} is larger than the limit of {} bytes", path, lim.max_bytes)); }
+    }
+    Ok(buf)
 }
 
 pub fn out_format(path: &str, fallback: &str) -> R<String> {

@@ -34,7 +34,7 @@ I built safeimg: untrusted images in, clean images out, one 0.93 MB static binar
 
 4/ Decompression bombs are refused from the header, before any allocation: a 30000x30000 PNG or a 50 MB zlib bomb exits with a clear error, never an OOM.
 
-5/ Honesty section: "proved" = memory safety in Rattle's model, not correct decoders and not "cannot panic" (a bad index still aborts, so I fuzzed it: FUZZ_RUNS runs, 0 crashes). It decodes the same pixels as libjpeg-turbo/libpng/libwebp on 330 test files (bit-identical).
+5/ Honesty section: "proved" = memory safety in Rattle's model, not correct decoders and not "cannot panic" (a bad index still aborts, so I fuzzed it: FUZZ_RUNS runs, 0 crashes). It decodes the same pixels as libjpeg-turbo/libwebp/Pillow on 330 test files (bit-identical).
 Speed: between ImageMagick and Pillow/libvips, numbers and scripts in the repo.
 
 6/ It ships an MCP server and a Claude Code skill: your agent runs `safeimg check` before it opens a file it did not make. MIT. github.com/babang1da/safeimg
@@ -54,7 +54,7 @@ dropped, EXIF orientation applied, sRGB 8-bit, optional Lanczos resize.
 
 What "proved" does and does not mean: memory safety relative to Rattle's x86-64 model, with 29 small functions (bit readers, offset readers, the bit-mask extraction in which fuzzing found an overflow) also proved panic-free. It does not prove the decoders correct and
 it does not rule out panics elsewhere (Rattle aborts on an out-of-bounds index or overflow), so I fuzzed it: FUZZ_RUNS runs with format-aware mutations, 0 crashes after fixes (the fuzzer found one overflow in the BMP bit-mask code in its first ten minutes).
-Correctness: bit-identical to libjpeg-turbo/libpng/libwebp (through Pillow) on 330 files. Speed: between ImageMagick and Pillow/libvips on a 1024 px thumbnail job; I report the numbers and the scripts, including where libvips is faster.
+Correctness: bit-identical to libjpeg-turbo/libwebp and Pillow's PNG/GIF/BMP decoders on 330 files. Speed: between ImageMagick and Pillow/libvips on a 1024 px thumbnail job; I report the numbers and the scripts, including where libvips is faster.
 Limits: Linux x86-64 only, no lossy WebP yet, the toolchain is a research preview and the compiler binary is an unofficial prebuilt one (I checked it against a second independent build).
 
 Repo: https://github.com/babang1da/safeimg  (benchmarks and fuzzer are in the repo; the test photos are fetched by a script, not stored)

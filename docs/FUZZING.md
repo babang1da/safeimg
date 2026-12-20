@@ -28,8 +28,9 @@ the mutated input that triggered it was kept as a regression check.
 
 | Found by | Bug | Fix |
 |---|---|---|
-| fuzzing, first 10 minutes | BMP: a bit mask with a gap (for example `0x00ff00ff`) made the channel extraction multiply `x * 255` past `u32::MAX` | extract only the contiguous run of mask bits, in `u64` |
-| unit test of the new scaled JPEG decode | an index into a 16-entry table used in the full-size path | the table is only built for 1/2, 1/4 and 1/8 scale |
+| fuzzing, first 10 minutes | BMP: a bit mask with a gap (for example `0x00ff00ff`) made the channel extraction multiply `x * 255` past `u32::MAX` | extract only the contiguous run of mask bits, in `u64`; the function now carries a proved `#[never_panics]` |
+| `tests/run.sh`, while adding the scaled JPEG decode | an index into a 16-entry table used in the full-size path | the table is only built for 1/2, 1/4 and 1/8 scale (and later replaced by exact box-average matrices) |
+| the prover, while adding `#[never_panics]` contracts | `Limits::check_dims` multiplied `w * h` in `u64` and `u32`/`usize` offset checks computed `o + 4`; with absurd user limits or offsets near `usize::MAX` these could overflow | saturating multiplication, `o > len - 4` comparisons; all of these functions are now proved panic-free |
 
 ## Running it yourself
 

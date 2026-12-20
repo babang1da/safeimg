@@ -113,7 +113,10 @@ All limits are checked **before** anything big is allocated, from the header alo
 | input size | 128 MiB | `--max-bytes` |
 | GIF frames | 500 | `--max-frames` |
 
-Worst-case memory at the default limits is roughly 0.5 GB (a 40-megapixel progressive JPEG or a 16-bit RGBA PNG). A refusal is an exit code and a message, never an out-of-memory kill.
+Measured peak memory at the default limits (40-megapixel inputs, `bench/memory.py`): at most about 0.7 GB for a full-size conversion, 0.15 to 0.36 GB when the result is shrunk; a refused bomb uses 29 MB. A refusal is an exit code and a message, never an out-of-memory kill.
+
+<!--memory-->
+<!--/memory-->
 
 ## For AI agents
 
@@ -132,7 +135,7 @@ pixel arithmetic, `fit()` and the dimension check (`Limits::dims_verdict`). For 
 
 What it does **not** mean:
 
-- It does not prove the decoders correct. Correctness is established by the tests and benchmarks below (bit-identical output to libjpeg-turbo, libpng and libwebp on 330 files), not by proof.
+- It does not prove the decoders correct. Correctness is established by the tests and benchmarks below (bit-identical output to libjpeg-turbo, libwebp and Pillow's PNG/GIF/BMP decoders on 330 files), not by proof.
 - It does not prove the absence of **panics** outside those small functions. In Rattle an out-of-bounds index or an arithmetic overflow aborts the process (`Illegal instruction`). That is safe (no memory is corrupted) but it is a denial of service on a hostile file.
   The decoders are therefore fuzzed, and any panic is treated as a bug ([docs/FUZZING.md](docs/FUZZING.md)).
 - Rattle is a research preview, "not security audited", and the compiler here is an unofficial prebuilt binary that was checked against a second independent build ([docs/TOOLCHAIN.md](docs/TOOLCHAIN.md)). The proof is only as good as the compiler and its x86-64 model.
@@ -140,18 +143,18 @@ What it does **not** mean:
 
 ## Fuzzing
 
-<!--fuzz-->
-Fuzzing runs against the shipped, proved binary (3 workers, mutation fuzzing with format-aware mutations, 3 GB address-space limit per run; see [docs/FUZZING.md](docs/FUZZING.md)).
-<!--/fuzz-->
+Mutation fuzzing with format-aware mutations (3 GB address-space limit per run, 30 s timeout; see [docs/FUZZING.md](docs/FUZZING.md)): 358,772 runs on the first build and 399,566 runs on the second
+(format-aware mutations added) found exactly one panic (the BMP bit-mask overflow, fixed). Three further builds were exercised for shorter periods; the last long run on the final proved binary
+is described in docs/FUZZING.md. Zero crashes, panics or timeouts on the ~1,700 public regression files. Fuzzing cannot prove the absence of panics, only fail to find them.
 
 ## Benchmarks
 
 Everything below is reproducible with the scripts in [bench/](bench/README.md). The host is a shared 8-core x86-64 server, so timing numbers carry noise; CPU time is the headline.
 
-### Correctness: same pixels as libjpeg-turbo, libpng, libwebp
+### Correctness: same pixels as libjpeg-turbo, libwebp and Pillow's PNG/GIF/BMP decoders
 
 safeimg decodes 330 files (a fresh test set: Pillow/libjpeg-turbo re-encodes of 62 public photos in every JPEG mode, plus PNG, GIF, BMP and lossless WebP variants) and the result is compared with
-Pillow 13.0.0 (libjpeg-turbo 3.x, libpng, libwebp 1.6.0) pixel by pixel (`bench/correctness.py`).
+Pillow 13.0.0 (libjpeg-turbo 3.2.0, libwebp 1.6.0, zlib-ng 2.3.3, and Pillow's own PNG, GIF and BMP decoders) pixel by pixel (`bench/correctness.py`).
 
 <!--correctness-->
 <!--/correctness-->
@@ -170,10 +173,11 @@ Reference for agreement: a plain full-size Lanczos-3 resample of the Pillow deco
 <!--speed-->
 <!--/speed-->
 
-How to read this honestly: safeimg's default mode pre-scales JPEGs in the DCT domain (the same idea as libvips' shrink-on-load and Pillow's `draft`) and then runs Lanczos; `--exact` skips that and
-reproduces the plain Lanczos result at the cost of speed. safeimg is a one-file, no-SIMD, memory-safe implementation, libjpeg-turbo and libvips use hand-written SIMD, so they are faster when
-they are fast; the headline of this project is safety, and "comparable" is the goal for speed. CLI rows include process start; the Pillow and libvips rows are in-process library calls (no start-up).
-ImageMagick runs with `OMP_NUM_THREADS=1`. All timings are on O3 builds.
+How to read this honestly: **safeimg is about 3x slower than Pillow and 3.6x slower than libvips on this job, and about 1.7x faster than ImageMagick** (single thread each).
+It is a one-file, no-SIMD, memory-safe implementation; libjpeg-turbo and libvips use hand-written SIMD. The speed goal was "comparable", and this is the same order of magnitude, not parity:
+a 12-megapixel photo takes roughly half a second. The default mode pre-scales JPEGs in the DCT domain (the idea behind libvips' shrink-on-load and Pillow's `draft`) and then runs Lanczos; its agreement
+with a plain Lanczos resample (45.8 dB on average) is in the range of libvips (47.2) and ImageMagick (42.3). `--exact` skips the pre-scaling and reproduces the plain Lanczos result (87.6 dB) at 1.4x the time.
+CLI rows include process start; the Pillow and libvips rows are in-process library calls. ImageMagick runs with `OMP_NUM_THREADS=1`. The benchmark ran with the fuzzer paused on a host that was otherwise shared. All timings are on O3 builds.
 
 ### Safety: malformed and hostile samples
 

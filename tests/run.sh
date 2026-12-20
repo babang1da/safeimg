@@ -79,6 +79,8 @@ t "lenient jpeg"       0 "re-encoded"                     $F/truncated.jpg -o le
 t "lossy webp"         1 "unsupported_format"             $F/lossy.webp -o b.png
 t "not an image"       1 "unsupported_format"             $here/run.sh -o b.png
 t "missing file"       1 "cannot read"                    $F/nope.png -o b.png
+t "device file"        1 "not a regular file"             /dev/zero -o b.png
+t "stdin"              0 "re-encoded"                     - -o stdin.png --max-side 32 < $F/plain.jpg
 # animated GIF: first frame by default, all frames on request
 t "gif first frame"    0 "re-encoded"                     $F/anim.gif -o g.png
 [ -e g.png ] && [ ! -e g-000.png ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL gif first frame only"; }

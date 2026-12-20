@@ -1,7 +1,7 @@
 # Benchmarks
 
 Everything in the README's benchmark sections comes from these scripts. The data is fetched, not stored: the repository holds no photos and no third-party samples.
-Pin: Python 3.13, Pillow 13.0.0 (libjpeg-turbo 3.x, libwebp 1.6.0), pyvips 3.2.0 with libvips 8.18.8 (`pip install "pyvips[binary]"`), ImageMagick 7.1.2-38 Q16
+Pin: Python 3.13, Pillow 13.0.0 (libjpeg-turbo 3.2.0, libwebp 1.6.0, zlib-ng 2.3.3), pyvips 3.2.0 with libvips 8.18.8 (`pip install "pyvips[binary]"`), ImageMagick 7.1.2-38 Q16
 (the official portable Linux build from the GitHub release; it needs `libgomp.so.1`).
 
 ```sh

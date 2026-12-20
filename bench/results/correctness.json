@@ -487,7 +487,7 @@
  },
  {
   "file": "jpeg_0006.jpg",
-  "cls": "jpeg baseline 4:2:0",
+  "cls": "jpeg baseline 4:2:0 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -559,7 +559,7 @@
  },
  {
   "file": "jpeg_0018.jpg",
-  "cls": "jpeg baseline 4:2:0",
+  "cls": "jpeg baseline 4:2:0 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -604,7 +604,7 @@
  },
  {
   "file": "jpeg_0027.jpg",
-  "cls": "jpeg progressive 4:4:4",
+  "cls": "jpeg progressive 4:4:4 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -640,7 +640,7 @@
  },
  {
   "file": "jpeg_0034.jpg",
-  "cls": "jpeg baseline 4:2:2",
+  "cls": "jpeg baseline 4:2:2 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -676,7 +676,7 @@
  },
  {
   "file": "jpeg_0041.jpg",
-  "cls": "jpeg baseline 4:4:4",
+  "cls": "jpeg baseline 4:4:4 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -685,7 +685,7 @@
  },
  {
   "file": "jpeg_0042.jpg",
-  "cls": "jpeg progressive CMYK",
+  "cls": "jpeg progressive CMYK +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -712,7 +712,7 @@
  },
  {
   "file": "jpeg_0045.jpg",
-  "cls": "jpeg progressive 4:2:0",
+  "cls": "jpeg progressive 4:2:0 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -739,7 +739,7 @@
  },
  {
   "file": "jpeg_0056.jpg",
-  "cls": "jpeg baseline CMYK",
+  "cls": "jpeg baseline CMYK +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -775,7 +775,7 @@
  },
  {
   "file": "jpeg_0063.jpg",
-  "cls": "jpeg progressive 4:2:2",
+  "cls": "jpeg progressive 4:2:2 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -802,7 +802,7 @@
  },
  {
   "file": "jpeg_0069.jpg",
-  "cls": "jpeg baseline 4:2:0",
+  "cls": "jpeg baseline 4:2:0 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -838,7 +838,7 @@
  },
  {
   "file": "jpeg_0076.jpg",
-  "cls": "jpeg progressive 4:2:2",
+  "cls": "jpeg progressive 4:2:2 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -856,7 +856,7 @@
  },
  {
   "file": "jpeg_0079.jpg",
-  "cls": "jpeg baseline 4:2:0",
+  "cls": "jpeg baseline 4:2:0 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -892,7 +892,7 @@
  },
  {
   "file": "jpeg_0083.jpg",
-  "cls": "jpeg baseline 4:4:4",
+  "cls": "jpeg baseline 4:4:4 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -901,7 +901,7 @@
  },
  {
   "file": "jpeg_0085.jpg",
-  "cls": "jpeg baseline 4:2:0",
+  "cls": "jpeg baseline 4:2:0 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -937,7 +937,7 @@
  },
  {
   "file": "jpeg_0092.jpg",
-  "cls": "jpeg baseline 4:2:0",
+  "cls": "jpeg baseline 4:2:0 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1063,7 +1063,7 @@
  },
  {
   "file": "jpeg_0119.jpg",
-  "cls": "jpeg baseline 4:2:2",
+  "cls": "jpeg baseline 4:2:2 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1072,7 +1072,7 @@
  },
  {
   "file": "jpeg_0121.jpg",
-  "cls": "jpeg progressive 4:2:0",
+  "cls": "jpeg progressive 4:2:0 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1081,7 +1081,7 @@
  },
  {
   "file": "jpeg_0122.jpg",
-  "cls": "jpeg progressive CMYK",
+  "cls": "jpeg progressive CMYK +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1117,7 +1117,7 @@
  },
  {
   "file": "jpeg_0131.jpg",
-  "cls": "jpeg progressive gray",
+  "cls": "jpeg progressive gray +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1315,7 +1315,7 @@
  },
  {
   "file": "jpeg_0169.jpg",
-  "cls": "jpeg baseline gray",
+  "cls": "jpeg baseline gray +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1333,7 +1333,7 @@
  },
  {
   "file": "jpeg_0171.jpg",
-  "cls": "jpeg progressive 4:2:0",
+  "cls": "jpeg progressive 4:2:0 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1351,7 +1351,7 @@
  },
  {
   "file": "jpeg_0174.jpg",
-  "cls": "jpeg progressive 4:2:2",
+  "cls": "jpeg progressive 4:2:2 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1360,7 +1360,7 @@
  },
  {
   "file": "jpeg_0175.jpg",
-  "cls": "jpeg baseline 4:2:0",
+  "cls": "jpeg baseline 4:2:0 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1378,7 +1378,7 @@
  },
  {
   "file": "jpeg_0177.jpg",
-  "cls": "jpeg baseline 4:4:4",
+  "cls": "jpeg baseline 4:4:4 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1396,7 +1396,7 @@
  },
  {
   "file": "jpeg_0179.jpg",
-  "cls": "jpeg progressive 4:2:0",
+  "cls": "jpeg progressive 4:2:0 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1405,7 +1405,7 @@
  },
  {
   "file": "jpeg_0180.jpg",
-  "cls": "jpeg baseline 4:2:0",
+  "cls": "jpeg baseline 4:2:0 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1423,7 +1423,7 @@
  },
  {
   "file": "jpeg_0183.jpg",
-  "cls": "jpeg progressive 4:2:0",
+  "cls": "jpeg progressive 4:2:0 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1441,7 +1441,7 @@
  },
  {
   "file": "jpeg_0189.jpg",
-  "cls": "jpeg baseline 4:4:4",
+  "cls": "jpeg baseline 4:4:4 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1450,7 +1450,7 @@
  },
  {
   "file": "jpeg_0191.jpg",
-  "cls": "jpeg baseline gray",
+  "cls": "jpeg baseline gray +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1549,7 +1549,7 @@
  },
  {
   "file": "jpeg_0208.jpg",
-  "cls": "jpeg baseline 4:4:4",
+  "cls": "jpeg baseline 4:4:4 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1558,7 +1558,7 @@
  },
  {
   "file": "jpeg_0210.jpg",
-  "cls": "jpeg baseline 4:4:4",
+  "cls": "jpeg baseline 4:4:4 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1576,7 +1576,7 @@
  },
  {
   "file": "jpeg_0213.jpg",
-  "cls": "jpeg baseline gray",
+  "cls": "jpeg baseline gray +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1594,7 +1594,7 @@
  },
  {
   "file": "jpeg_0217.jpg",
-  "cls": "jpeg baseline 4:2:0",
+  "cls": "jpeg baseline 4:2:0 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1639,7 +1639,7 @@
  },
  {
   "file": "jpeg_0229.jpg",
-  "cls": "jpeg baseline CMYK",
+  "cls": "jpeg baseline CMYK +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1657,7 +1657,7 @@
  },
  {
   "file": "jpeg_0232.jpg",
-  "cls": "jpeg progressive 4:2:0",
+  "cls": "jpeg progressive 4:2:0 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1702,7 +1702,7 @@
  },
  {
   "file": "jpeg_0240.jpg",
-  "cls": "jpeg progressive 4:2:0",
+  "cls": "jpeg progressive 4:2:0 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1729,7 +1729,7 @@
  },
  {
   "file": "jpeg_0245.jpg",
-  "cls": "jpeg baseline 4:4:4",
+  "cls": "jpeg baseline 4:4:4 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1756,7 +1756,7 @@
  },
  {
   "file": "jpeg_0248.jpg",
-  "cls": "jpeg progressive 4:2:2",
+  "cls": "jpeg progressive 4:2:2 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1783,7 +1783,7 @@
  },
  {
   "file": "jpeg_0252.jpg",
-  "cls": "jpeg baseline 4:2:0",
+  "cls": "jpeg baseline 4:2:0 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1792,7 +1792,7 @@
  },
  {
   "file": "jpeg_0257.jpg",
-  "cls": "jpeg baseline gray",
+  "cls": "jpeg baseline gray +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1819,7 +1819,7 @@
  },
  {
   "file": "jpeg_0262.jpg",
-  "cls": "jpeg baseline 4:2:0",
+  "cls": "jpeg baseline 4:2:0 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1846,7 +1846,7 @@
  },
  {
   "file": "jpeg_0267.jpg",
-  "cls": "jpeg baseline 4:2:0",
+  "cls": "jpeg baseline 4:2:0 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1918,7 +1918,7 @@
  },
  {
   "file": "jpeg_0287.jpg",
-  "cls": "jpeg baseline gray",
+  "cls": "jpeg baseline gray +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1936,7 +1936,7 @@
  },
  {
   "file": "jpeg_0289.jpg",
-  "cls": "jpeg progressive 4:4:4",
+  "cls": "jpeg progressive 4:4:4 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1981,7 +1981,7 @@
  },
  {
   "file": "jpeg_0298.jpg",
-  "cls": "jpeg baseline 4:4:4",
+  "cls": "jpeg baseline 4:4:4 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,
@@ -1999,7 +1999,7 @@
  },
  {
   "file": "jpeg_0301.jpg",
-  "cls": "jpeg progressive 4:4:4",
+  "cls": "jpeg progressive 4:4:4 +restart",
   "rc": 0,
   "psnr": 99.0,
   "maxdiff": 0,

@@ -1,0 +1,9 @@
+bin/
+*.tmp
+__pycache__/
+*.pyc
+.mplcfg/
+.env
+*.log
+# bench raw outputs: only what the README uses is committed (bench/summary.png, results.*)
+bench/out/

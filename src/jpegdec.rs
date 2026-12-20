@@ -275,8 +275,7 @@ fn be16(d: &[u8], o: usize) -> usize { if o + 2 > d.len() { 0 } else { (d[o] as 
 pub struct Plane { pub data: Vec<u8>, pub stride: usize }
 
 /// Upsample one row of a component plane to full width, libjpeg style.
-fn up_row(p: &Plane, c: &Comp, hs: usize, vs: usize, y: usize, out: &mut [u8]) {
-    let wc = c.wc; let hc = c.hc;
+fn up_row(p: &Plane, wc: usize, hc: usize, hs: usize, vs: usize, y: usize, out: &mut [u8]) {
     let row = |r: usize| -> &[u8] { let r = if r >= hc { hc - 1 } else { r }; &p.data[r * p.stride..r * p.stride + wc] };
     let w = out.len();
     if hs == 1 && vs == 1 { out.copy_from_slice(&row(y)[..w]); return; }
@@ -525,16 +524,40 @@ pub fn decode(d: &[u8], lim: &Limits) -> R<Decoded> {
     if !eoi { info.warnings.push("missing EOI marker".to_string()); info.end = d.len(); } else { info.end = pos; }
     let nc = comps.len();
     for i in 0..nc { if !qt_ok[comps[i].tq] { return err("bad_jpeg", "component uses a quantization table that was never defined"); } }
-    // IDCT per component into planes
+    // IDCT per component into planes (full size, or 1/2, 1/4, 1/8 by keeping only the low frequencies)
+    let denom = match lim.denom { 2 => 2usize, 4 => 4, 8 => 8, _ => 1 };
+    let nn = 8 / denom;
+    let mut sm = [0f32; 16];
+    if nn >= 2 && nn < 8 { for x in 0..nn { for u in 0..nn {
+        let cu = if u == 0 { (1.0 / nn as f64).sqrt() } else { (2.0 / nn as f64).sqrt() };
+        sm[x * nn + u] = (cu * ((2 * x + 1) as f64 * u as f64 * std::f64::consts::PI / (2.0 * nn as f64)).cos()) as f32;
+    } } }
     let mut planes: Vec<Plane> = Vec::new();
     for ci in 0..nc {
         let c = &comps[ci];
-        let stride = c.bw * 8;
-        let mut data = vec![0u8; stride * c.bh * 8];
+        let stride = c.bw * nn;
+        let mut data = vec![0u8; stride * c.bh * nn];
         let q = qt[c.tq];
         for by in 0..c.bh { for bx in 0..c.bw {
             let off = (by * c.bw + bx) * 64;
-            idct(&coefs[ci][off..off + 64], &q, &mut data[by * 8 * stride + bx * 8..], stride);
+            let o = by * nn * stride + bx * nn;
+            if nn == 8 { idct(&coefs[ci][off..off + 64], &q, &mut data[o..], stride); }
+            else if nn == 1 {
+                let dc = clamp_i(coefs[ci][off] as i64 * q[0] as i64, -32768, 32767);
+                data[o] = clamp_i(((dc + 4) >> 3) + 128, 0, 255) as u8;
+            } else {
+                let blk = &coefs[ci][off..off + 64];
+                let mut f = [0f32; 16];
+                for v in 0..nn { for u in 0..nn { f[v * nn + u] = clamp_i(blk[v * 8 + u] as i64 * q[v * 8 + u] as i64, -32768, 32767) as f32; } }
+                let mut t = [0f32; 16];
+                for v in 0..nn { for x in 0..nn { let mut sacc = 0f32; for u in 0..nn { sacc += sm[x * nn + u] * f[v * nn + u]; } t[v * nn + x] = sacc; } }
+                let sc = nn as f32 / 8.0;
+                for y in 0..nn { for x in 0..nn {
+                    let mut sacc = 0f32; for v in 0..nn { sacc += sm[y * nn + v] * t[v * nn + x]; }
+                    let r = sacc * sc + 128.5;
+                    data[o + y * stride + x] = if r <= 0.0 { 0 } else if r >= 255.0 { 255 } else { r as u8 };
+                } }
+            }
         } }
         planes.push(Plane { data, stride });
         coefs[ci] = Vec::new();
@@ -543,16 +566,18 @@ pub fn decode(d: &[u8], lim: &Limits) -> R<Decoded> {
     let transform: i32 = if nc == 3 {
         if jfif { 1 } else if adobe >= 0 { if adobe == 0 { 0 } else { 1 } } else if comps[0].id == b'R' && comps[1].id == b'G' && comps[2].id == b'B' { 0 } else { 1 }
     } else if nc == 4 { if adobe == 2 { 2 } else { 0 } } else { 0 };
-    let mut img = Img::new(w, h);
+    let (ow, oh) = ((w + denom - 1) / denom, (h + denom - 1) / denom);
+    let mut img = Img::new(ow, oh);
     let mut rows: Vec<Vec<u8>> = Vec::new();
-    for _ in 0..nc { rows.push(vec![0u8; w]); }
-    for y in 0..h {
+    for _ in 0..nc { rows.push(vec![0u8; ow]); }
+    for y in 0..oh {
         for ci in 0..nc {
             let c = &comps[ci];
-            up_row(&planes[ci], c, hmax / c.h, vmax / c.v, y, &mut rows[ci]);
+            let (swc, shc) = ((w * c.h + hmax * denom - 1) / (hmax * denom), (h * c.v + vmax * denom - 1) / (vmax * denom));
+            up_row(&planes[ci], swc, shc, hmax / c.h, vmax / c.v, y, &mut rows[ci]);
         }
-        let o = y * w * 4;
-        for x in 0..w {
+        let o = y * ow * 4;
+        for x in 0..ow {
             let px = &mut img.px[o + x * 4..o + x * 4 + 4];
             px[3] = 255;
             if nc == 1 { let v = rows[0][x]; px[0] = v; px[1] = v; px[2] = v; continue; }
@@ -586,5 +611,28 @@ pub fn decode(d: &[u8], lim: &Limits) -> R<Decoded> {
     }
     let _ = flt(0);
     if nc == 4 { info.color = format!("{}{}", if adobe >= 0 { "cmyk (Adobe)" } else { "cmyk" }, if prog { ", progressive" } else { "" }); }
-    Ok(Decoded { frames: vec![img], info })
+    Ok(Decoded { frames: vec![img], info, scale: denom as u32 })
+}
+
+/// Image size from the frame header, without decoding anything.
+pub fn peek(d: &[u8]) -> Option<(usize, usize)> {
+    if d.len() < 4 || d[0] != 0xFF || d[1] != 0xD8 { return None; }
+    let mut pos = 2usize;
+    let mut n = 0;
+    while pos + 4 <= d.len() && n < 1000 {
+        n += 1;
+        if d[pos] != 0xFF { pos += 1; continue; }
+        let m = d[pos + 1];
+        if m == 0xFF { pos += 1; continue; }
+        if m == 0 || m == 0x01 || (m >= 0xD0 && m <= 0xD8) { pos += 2; continue; }
+        if m == 0xD9 || m == 0xDA { return None; }
+        let len = be16(d, pos + 2);
+        if len < 2 { return None; }
+        if m == 0xC0 || m == 0xC1 || m == 0xC2 {
+            if pos + 9 > d.len() { return None; }
+            return Some((be16(d, pos + 7), be16(d, pos + 5)));
+        }
+        pos += 2 + len;
+    }
+    None
 }

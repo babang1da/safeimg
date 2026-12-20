@@ -69,19 +69,38 @@ fn encode(img: &Img, fmt: &str, o: &Opts) -> Vec<u8> {
     } else { pngenc::encode(img.w, img.h, 4, &img.px) }
 }
 
-pub fn process_image(img: &Img, orientation: u32, o: &Opts) -> Img {
-    let orient = if o.keep_orientation { 1 } else { orientation };
+/// Size the result will have before orientation is applied, from the full-size dimensions.
+pub fn target_size(fw: usize, fh: usize, orient: u32, o: &Opts) -> (usize, usize) {
     let swap = orient >= 5 && orient <= 8;
-    let (mut tw, mut th) = (img.w, img.h);
     if o.box_w > 0 && o.box_h > 0 {
         let (bw, bh) = if swap { (o.box_h, o.box_w) } else { (o.box_w, o.box_h) };
-        let s = (bw as f64 / img.w as f64).min(bh as f64 / img.h as f64);
-        if s < 1.0 { tw = ((img.w as f64 * s).round() as usize).max(1); th = ((img.h as f64 * s).round() as usize).max(1); }
-    } else if o.max_side > 0 {
-        let (a, b) = imgops::fit(img.w, img.h, o.max_side); tw = a; th = b;
+        let s = (bw as f64 / fw as f64).min(bh as f64 / fh as f64);
+        if s < 1.0 { return (((fw as f64 * s).round() as usize).max(1), ((fh as f64 * s).round() as usize).max(1)); }
+        return (fw, fh);
     }
+    if o.max_side > 0 { return imgops::fit(fw, fh, o.max_side); }
+    (fw, fh)
+}
+
+/// `img` may be a JPEG decoded at 1/scale size; (fw, fh) are the real dimensions.
+pub fn process_image(img: &Img, fw: usize, fh: usize, orientation: u32, o: &Opts) -> Img {
+    let orient = if o.keep_orientation { 1 } else { orientation };
+    let (tw, th) = target_size(fw, fh, orient, o);
     let r = if tw != img.w || th != img.h { imgops::resize(img, tw, th, o.filter) } else { img.clone() };
     imgops::orient(&r, orient)
+}
+
+/// Largest JPEG decode scale (1, 2, 4, 8) that still leaves at least the target size.
+fn pick_denom(d: &[u8], o: &Opts) -> u32 {
+    if report::sniff(d) != "jpeg" || (o.max_side == 0 && o.box_w == 0) || o.all_frames && false { return 1; }
+    let (fw, fh) = match crate::jpegdec::peek(d) { Some(x) => x, None => return 1 };
+    if fw == 0 || fh == 0 { return 1; }
+    // orientation is not known yet: use the larger box side for both axes (conservative)
+    let mut o2 = o.clone();
+    if o.box_w > 0 { let m = o.box_w.max(o.box_h); o2.box_w = m; o2.box_h = m; }
+    let (tw, th) = target_size(fw, fh, 1, &o2);
+    for dn in [8usize, 4, 2] { if (fw + dn - 1) / dn >= tw && (fh + dn - 1) / dn >= th { return dn as u32; } }
+    1
 }
 
 /// Full job for one file. Returns the analysis and, when cleaned, the written files.
@@ -94,18 +113,21 @@ pub fn clean(inp: &str, outp: &str, o: &Opts) -> (Analysis, Vec<OutFile>, Option
             return (a, Vec::new(), None);
         }
     };
-    let mut a = report::analyze(inp, &d, &o.lim, o.all_frames, o.allow_polyglot);
+    let mut lim = o.lim.clone();
+    lim.denom = pick_denom(&d, o);
+    let mut a = report::analyze(inp, &d, &lim, o.all_frames, o.allow_polyglot);
     drop(d);
     if a.decision != "clean" { return (a, Vec::new(), None); }
     let fmt = match out_format(outp, &o.format) { Ok(f) => f, Err(e) => return (a, Vec::new(), Some(e)) };
     if inp != "-" && inp == outp { return (a, Vec::new(), Some("usage: output path is the input path; refusing to overwrite".to_string())); }
     let dec = match a.decoded.take() { Some(x) => x, None => return (a, Vec::new(), Some("internal: no decoded image".to_string())) };
     let orient = dec.info.orientation;
+    let (fw, fh) = (dec.info.width as usize, dec.info.height as usize);
     let mut outs: Vec<OutFile> = Vec::new();
     let multi = dec.frames.len() > 1;
     let ext = if fmt == "jpeg" { "jpg" } else { "png" };
     for (i, f) in dec.frames.iter().enumerate() {
-        let img = process_image(f, orient, o);
+        let img = process_image(f, fw, fh, orient, o);
         let bytes = encode(&img, &fmt, o);
         let path = if multi {
             let stem = match outp.rfind('.') { Some(k) => &outp[..k], None => outp };

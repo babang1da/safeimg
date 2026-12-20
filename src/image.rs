@@ -13,11 +13,13 @@ pub struct Limits {
     pub max_frames: u64,
     /// decode damaged or truncated data as far as possible instead of rejecting
     pub lenient: bool,
+    /// JPEG only: decode at 1/denom size (1, 2, 4 or 8) when the caller is going to shrink the image anyway
+    pub denom: u32,
 }
 
 impl Limits {
     pub fn default_limits() -> Limits {
-        Limits { max_pixels: 40_000_000, max_dim: 32_768, max_bytes: 128 * 1024 * 1024, max_frames: 500, lenient: false }
+        Limits { max_pixels: 40_000_000, max_dim: 32_768, max_bytes: 128 * 1024 * 1024, max_frames: 500, lenient: false, denom: 1 }
     }
     /// Check dimensions before any allocation. Returns the pixel count.
     pub fn check_dims(&self, w: u64, h: u64) -> R<usize> {
@@ -76,4 +78,6 @@ impl Info {
 pub struct Decoded {
     pub frames: Vec<Img>,
     pub info: Info,
+    /// the frames are 1/scale of the real size (JPEG DCT-domain scaling); 1 = full size
+    pub scale: u32,
 }

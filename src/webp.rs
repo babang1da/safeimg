@@ -378,5 +378,5 @@ pub fn decode(d: &[u8], lim: &Limits) -> R<Decoded> {
         img.px[i * 4] = (p >> 16) as u8; img.px[i * 4 + 1] = (p >> 8) as u8; img.px[i * 4 + 2] = *p as u8;
         img.px[i * 4 + 3] = if alpha_used { (p >> 24) as u8 } else { 255 };
     }
-    Ok(Decoded { frames: vec![img], info })
+    Ok(Decoded { frames: vec![img], info, scale: 1 })
 }

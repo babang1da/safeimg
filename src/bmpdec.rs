@@ -121,5 +121,5 @@ pub fn decode(d: &[u8], lim: &Limits) -> R<Decoded> {
     // BMP has no end marker: the file size field says where it should end
     let declared = le32(d, 2) as usize;
     info.end = if declared >= off && declared <= d.len() { declared } else { d.len() };
-    Ok(Decoded { frames: vec![img], info })
+    Ok(Decoded { frames: vec![img], info, scale: 1 })
 }

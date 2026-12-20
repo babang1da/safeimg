@@ -202,5 +202,5 @@ pub fn decode(d: &[u8], lim: &Limits) -> R<Decoded> {
         }
     }
     if rp < raw.len() { info.warnings.push(format!("{} extra bytes of image data after the last row", raw.len() - rp)); }
-    Ok(Decoded { frames: vec![img], info })
+    Ok(Decoded { frames: vec![img], info, scale: 1 })
 }

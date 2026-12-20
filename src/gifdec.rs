@@ -178,5 +178,5 @@ pub fn decode(d: &[u8], lim: &Limits, all_frames: bool) -> R<Decoded> {
     info.end = pos;
     if !trailer && !stray { info.warnings.push("missing GIF trailer".to_string()); info.end = d.len(); }
     if nframes > 1 { info.meta.push(("gif.animation".to_string(), format!("{} frames", nframes))); }
-    Ok(Decoded { frames, info })
+    Ok(Decoded { frames, info, scale: 1 })
 }

@@ -440,7 +440,7 @@ pub fn decode(d: &[u8], lim: &Limits) -> R<Decoded> {
             }
             0xED => { info.meta.push(("iptc".to_string(), format!("Photoshop/IPTC segment \"{}\", {} bytes", app_text(seg), seg.len()))); }
             0xEE => {
-                if seg.len() >= 12 && &seg[..5] == b"Adobe" { adobe = seg[11] as i32; info.meta.push(("jpeg.adobe".to_string(), format!("Adobe APP14, transform {}", seg[11]))); }
+                if seg.len() >= 12 && &seg[..5] == b"Adobe" { adobe = seg[11] as i32; }
             }
             0xFE => { info.meta.push(("comment".to_string(), format!("JPEG comment: \"{}\" ({} bytes)", app_text(seg), seg.len()))); }
             0xDA => {
@@ -467,6 +467,7 @@ pub fn decode(d: &[u8], lim: &Limits) -> R<Decoded> {
                     let mut blocks = 0usize; for &i in sc.ci.iter() { blocks += comps[i].h * comps[i].v; }
                     if blocks > 10 { return err("bad_jpeg", "too many blocks per MCU"); }
                 }
+                if scans >= 256 { return err("bad_jpeg", "more than 256 scans"); }
                 let mut br = Br { d, pos: pos + 2 + len, acc: 0, n: 0, pad: 0, marker: 0, mpos: 0 };
                 let mut preds = [0i32; 4];
                 let mut eobrun = 0u32; let mut dmg = 0u32;

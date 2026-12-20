@@ -8,8 +8,8 @@ fn mask_ext(v: u32, m: u32) -> u8 {
     if m == 0 { return 0; }
     let sh = m.trailing_zeros();
     let bits = (m >> sh).trailing_ones();
-    let x = (v & m) >> sh;
-    if bits >= 8 { (x >> (bits - 8)) as u8 } else { (x * 255 / ((1u32 << bits) - 1)) as u8 }
+    let x = ((v & m) >> sh) as u64 & ((1u64 << bits) - 1);
+    if bits >= 8 { (x >> (bits - 8)) as u8 } else { (x * 255 / ((1u64 << bits) - 1)) as u8 }
 }
 
 pub fn decode(d: &[u8], lim: &Limits) -> R<Decoded> {

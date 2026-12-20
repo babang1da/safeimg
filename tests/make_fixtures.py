@@ -58,7 +58,7 @@ open(f'{out}/text_chunks.png', 'wb').write(png[:iend] + extra + png[iend:])
 jpg = open(f'{out}/plain.jpg', 'rb').read()
 zbuf = io.BytesIO()
 import zipfile
-with zipfile.ZipFile(zbuf, 'w') as z: z.writestr('note.txt', 'inert test payload')
+with zipfile.ZipFile(zbuf, 'w') as z: z.writestr(zipfile.ZipInfo('note.txt', date_time=(2026, 1, 1, 0, 0, 0)), 'inert test payload')
 open(f'{out}/jpeg_plus_zip.jpg', 'wb').write(jpg + zbuf.getvalue())
 open(f'{out}/jpeg_plus_php.jpg', 'wb').write(jpg + b'\n<?php /* inert test string, not executed */ ?>\n')
 # JPEG comment holding a script tag

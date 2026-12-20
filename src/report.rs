@@ -175,7 +175,9 @@ fn jstr_list(v: &[String]) -> String { format!("[{}]", v.iter().map(|s| esc(s)).
 
 pub fn to_json(a: &Analysis) -> String {
     let mut s = String::from("{");
-    s.push_str(&format!("\"file\":{},\"bytes\":{},\"detected_format\":{},\"extension\":{},\"extension_matches\":{}", esc(&a.name), a.bytes, esc(&a.detected), esc(&a.ext),
+    let base = match a.name.rfind('/') { Some(i) => &a.name[i + 1..], None => a.name.as_str() };
+    let raw_ext = match base.rfind('.') { Some(i) => base[i + 1..].to_ascii_lowercase(), None => String::new() };
+    s.push_str(&format!("\"file\":{},\"bytes\":{},\"detected_format\":{},\"extension\":{},\"extension_matches\":{}", esc(&a.name), a.bytes, esc(&a.detected), esc(&raw_ext),
         a.ext.is_empty() || a.ext == a.detected));
     if let Some(i) = &a.info {
         s.push_str(&format!(",\"width\":{},\"height\":{},\"frames\":{},\"color\":{},\"bit_depth\":{},\"orientation\":{}", i.width, i.height, i.frames, esc(&i.color), i.bit_depth, i.orientation));

@@ -2,7 +2,7 @@
 """Generate the small synthetic fixtures in tests/fixtures (needs Pillow; run once, outputs are committed).
 Every file here is synthetic: nothing is downloaded and nothing is executable."""
 import io, os, struct, sys, zlib
-sys.path.insert(0, os.environ.get('PILLOW_PATH', '/home/orca/safeimg-pylib'))
+sys.path.insert(0, os.environ.get('PILLOW_PATH', os.path.expanduser('~/safeimg-pylib')))
 from PIL import Image, ImageDraw
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures')
 os.makedirs(out, exist_ok=True)

@@ -169,7 +169,6 @@ pub fn decode(d: &[u8], lim: &Limits, all_frames: bool) -> R<Decoded> {
         } else if disposal == 3 { if let Some(s) = saved { cv = s; } }
         canvas = Some(cv);
         trans = -1; disposal = 0;
-        if frames.len() == 1 && !all_frames { /* keep scanning to count the rest */ }
     }
     if nframes == 0 { return err("bad_gif", "no image in file"); }
     if frames.is_empty() { return err("bad_gif", "no decodable frame"); }

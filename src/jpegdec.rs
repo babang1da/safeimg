@@ -354,8 +354,6 @@ fn up_row(p: &Plane, wc: usize, hc: usize, hs: usize, vs: usize, y: usize, out: 
     for x in 0..w { out[x] = r[x / hs]; }
 }
 
-fn flt(v: u32) -> u8 { if v > 255 { 255 } else { v as u8 } }
-
 pub fn decode(d: &[u8], lim: &Limits) -> R<Decoded> {
     if d.len() < 4 || d[0] != 0xFF || d[1] != 0xD8 { return err("bad_signature", "not a JPEG file"); }
     let mut info = Info::new("jpeg");
@@ -632,7 +630,6 @@ pub fn decode(d: &[u8], lim: &Limits) -> R<Decoded> {
             }
         }
     }
-    let _ = flt(0);
     if nc == 4 { info.color = format!("{}{}", if adobe >= 0 { "cmyk (Adobe)" } else { "cmyk" }, if prog { ", progressive" } else { "" }); }
     Ok(Decoded { frames: vec![img], info, scale: denom as u32 })
 }

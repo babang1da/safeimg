@@ -212,30 +212,33 @@ fn decode_block(br: &mut Br, dc: &Huff, ac: &Huff, blk: &mut [i16], pred: &mut i
     Ok(())
 }
 
-// ---- IDCT: libjpeg's jidctint (accurate integer), in i64 so hostile coefficients cannot overflow ----
+// ---- IDCT: libjpeg's jidctint (accurate integer, bit-exact with libjpeg-turbo on valid data) ----
+// Dequantized coefficients are clamped to +-8191 (valid 8-bit data stays within about +-2048) and the intermediate rows to +-16383,
+// so every product fits an i32 and hostile coefficients cannot overflow (an overflow would abort the process).
 fn idct(blk: &[i16], q: &[u16; 64], out: &mut [u8], stride: usize) {
-    let mut ws = [0i64; 64];
+    let mut ws = [0i32; 64];
+    let mut cf = [0i32; 64];
+    for i in 0..64 { cf[i] = (blk[i] as i32 * q[i] as i32).clamp(-8191, 8191); }
     for c in 0..8 {
-        let g = |r: usize| -> i64 { clamp_i(blk[r * 8 + c] as i64 * q[r * 8 + c] as i64, -32768, 32767) };
-        if (1..8).all(|r| blk[r * 8 + c] == 0) {
-            let dc = g(0) << 2;
+        if cf[8 + c] == 0 && cf[16 + c] == 0 && cf[24 + c] == 0 && cf[32 + c] == 0 && cf[40 + c] == 0 && cf[48 + c] == 0 && cf[56 + c] == 0 {
+            let dc = cf[c] << 2;
             for r in 0..8 { ws[r * 8 + c] = dc; }
             continue;
         }
-        let (z2, z3) = (g(2), g(6));
+        let (z2, z3) = (cf[16 + c], cf[48 + c]);
         let z1 = (z2 + z3) * 4433;
         let tmp2 = z1 + z3 * -15137; let tmp3 = z1 + z2 * 6270;
-        let (a, b) = (g(0), g(4));
+        let (a, b) = (cf[c], cf[32 + c]);
         let tmp0 = (a + b) << 13; let tmp1 = (a - b) << 13;
         let (t10, t13, t11, t12) = (tmp0 + tmp3, tmp0 - tmp3, tmp1 + tmp2, tmp1 - tmp2);
-        let (mut o0, mut o1, mut o2, mut o3) = (g(7), g(5), g(3), g(1));
+        let (mut o0, mut o1, mut o2, mut o3) = (cf[56 + c], cf[40 + c], cf[24 + c], cf[8 + c]);
         let (z1, z2, mut z3, mut z4) = (o0 + o3, o1 + o2, o0 + o2, o1 + o3);
         let z5 = (z3 + z4) * 9633;
         o0 *= 2446; o1 *= 16819; o2 *= 25172; o3 *= 12299;
         let z1 = z1 * -7373; let z2 = z2 * -20995; z3 *= -16069; z4 *= -3196;
         z3 += z5; z4 += z5;
         o0 += z1 + z3; o1 += z2 + z4; o2 += z2 + z3; o3 += z1 + z4;
-        let d = |x: i64| -> i64 { (x + (1 << 10)) >> 11 };
+        let d = |x: i32| -> i32 { ((x + (1 << 10)) >> 11).clamp(-16383, 16383) };
         ws[c] = d(t10 + o3); ws[56 + c] = d(t10 - o3);
         ws[8 + c] = d(t11 + o2); ws[48 + c] = d(t11 - o2);
         ws[16 + c] = d(t12 + o1); ws[40 + c] = d(t12 - o1);
@@ -255,13 +258,45 @@ fn idct(blk: &[i16], q: &[u16; 64], out: &mut [u8], stride: usize) {
         let z1 = z1 * -7373; let z2 = z2 * -20995; z3 *= -16069; z4 *= -3196;
         z3 += z5; z4 += z5;
         o0 += z1 + z3; o1 += z2 + z4; o2 += z2 + z3; o3 += z1 + z4;
-        let d = |x: i64| -> u8 { clamp_i(((x + (1 << 17)) >> 18) + 128, 0, 255) as u8 };
-        let o = r * stride;
-        out[o] = d(t10 + o3); out[o + 7] = d(t10 - o3);
-        out[o + 1] = d(t11 + o2); out[o + 6] = d(t11 - o2);
-        out[o + 2] = d(t12 + o1); out[o + 5] = d(t12 - o1);
-        out[o + 3] = d(t13 + o0); out[o + 4] = d(t13 - o0);
+        let d = |x: i32| -> u8 { (((x + (1 << 17)) >> 18) + 128).clamp(0, 255) as u8 };
+        let o = &mut out[r * stride..r * stride + 8];
+        o[0] = d(t10 + o3); o[7] = d(t10 - o3);
+        o[1] = d(t11 + o2); o[6] = d(t11 - o2);
+        o[2] = d(t12 + o1); o[5] = d(t12 - o1);
+        o[3] = d(t13 + o0); o[4] = d(t13 - o0);
     }
+}
+
+/// 1/2 scale: 4x4 output from the low 4x4 coefficients (orthonormal 4-point IDCT, scaled by 4/8).
+fn idct4(blk: &[i16], q: &[u16; 64], out: &mut [u8], stride: usize) {
+    let mut f = [0f32; 16];
+    for v in 0..4 { for u in 0..4 { f[v * 4 + u] = ((blk[v * 8 + u] as i32 * q[v * 8 + u] as i32).clamp(-8191, 8191)) as f32; } }
+    const A: f32 = 0.653281482; const B: f32 = 0.270598050;
+    let mut t = [0f32; 16];
+    for v in 0..4 {
+        let (f0, f1, f2, f3) = (f[v * 4], f[v * 4 + 1], f[v * 4 + 2], f[v * 4 + 3]);
+        let (e0, e1) = (0.5 * (f0 + f2), 0.5 * (f0 - f2));
+        let (o0, o1) = (A * f1 + B * f3, B * f1 - A * f3);
+        t[v * 4] = e0 + o0; t[v * 4 + 3] = e0 - o0; t[v * 4 + 1] = e1 + o1; t[v * 4 + 2] = e1 - o1;
+    }
+    for x in 0..4 {
+        let (f0, f1, f2, f3) = (t[x], t[4 + x], t[8 + x], t[12 + x]);
+        let (e0, e1) = (0.5 * (f0 + f2), 0.5 * (f0 - f2));
+        let (o0, o1) = (A * f1 + B * f3, B * f1 - A * f3);
+        let r = [e0 + o0, e1 + o1, e1 - o1, e0 - o0];
+        for y in 0..4 { let v = r[y] * 0.5 + 128.5; out[y * stride + x] = if v <= 0.0 { 0 } else if v >= 255.0 { 255 } else { v as u8 }; }
+    }
+}
+
+/// 1/4 scale: 2x2 output from the low 2x2 coefficients.
+fn idct2(blk: &[i16], q: &[u16; 64], out: &mut [u8], stride: usize) {
+    let g = |i: usize| -> f32 { ((blk[i] as i32 * q[i] as i32).clamp(-8191, 8191)) as f32 };
+    let (f00, f01, f10, f11) = (g(0), g(1), g(8), g(9));
+    let s = 0.5f32 * 0.25;
+    let p = |v: f32| -> u8 { let r = v * s + 128.5; if r <= 0.0 { 0 } else if r >= 255.0 { 255 } else { r as u8 } };
+    // 2-point orthonormal IDCT: (a + b)/sqrt2, (a - b)/sqrt2 in each direction => overall 1/2 per coefficient pair, times the 2/8 scale
+    out[0] = p(f00 + f01 + f10 + f11); out[1] = p(f00 - f01 + f10 - f11);
+    out[stride] = p(f00 + f01 - f10 - f11); out[stride + 1] = p(f00 - f01 - f10 + f11);
 }
 
 fn app_text(d: &[u8]) -> String {
@@ -530,11 +565,6 @@ pub fn decode(d: &[u8], lim: &Limits) -> R<Decoded> {
     // IDCT per component into planes (full size, or 1/2, 1/4, 1/8 by keeping only the low frequencies)
     let denom = match lim.denom { 2 => 2usize, 4 => 4, 8 => 8, _ => 1 };
     let nn = 8 / denom;
-    let mut sm = [0f32; 16];
-    if nn >= 2 && nn < 8 { for x in 0..nn { for u in 0..nn {
-        let cu = if u == 0 { (1.0 / nn as f64).sqrt() } else { (2.0 / nn as f64).sqrt() };
-        sm[x * nn + u] = (cu * ((2 * x + 1) as f64 * u as f64 * std::f64::consts::PI / (2.0 * nn as f64)).cos()) as f32;
-    } } }
     let mut planes: Vec<Plane> = Vec::new();
     for ci in 0..nc {
         let c = &comps[ci];
@@ -546,21 +576,11 @@ pub fn decode(d: &[u8], lim: &Limits) -> R<Decoded> {
             let o = by * nn * stride + bx * nn;
             if nn == 8 { idct(&coefs[ci][off..off + 64], &q, &mut data[o..], stride); }
             else if nn == 1 {
-                let dc = clamp_i(coefs[ci][off] as i64 * q[0] as i64, -32768, 32767);
-                data[o] = clamp_i(((dc + 4) >> 3) + 128, 0, 255) as u8;
-            } else {
-                let blk = &coefs[ci][off..off + 64];
-                let mut f = [0f32; 16];
-                for v in 0..nn { for u in 0..nn { f[v * nn + u] = clamp_i(blk[v * 8 + u] as i64 * q[v * 8 + u] as i64, -32768, 32767) as f32; } }
-                let mut t = [0f32; 16];
-                for v in 0..nn { for x in 0..nn { let mut sacc = 0f32; for u in 0..nn { sacc += sm[x * nn + u] * f[v * nn + u]; } t[v * nn + x] = sacc; } }
-                let sc = nn as f32 / 8.0;
-                for y in 0..nn { for x in 0..nn {
-                    let mut sacc = 0f32; for v in 0..nn { sacc += sm[y * nn + v] * t[v * nn + x]; }
-                    let r = sacc * sc + 128.5;
-                    data[o + y * stride + x] = if r <= 0.0 { 0 } else if r >= 255.0 { 255 } else { r as u8 };
-                } }
+                let dc = (coefs[ci][off] as i32 * q[0] as i32).clamp(-8191, 8191);
+                data[o] = (((dc + 4) >> 3) + 128).clamp(0, 255) as u8;
             }
+            else if nn == 4 { idct4(&coefs[ci][off..off + 64], &q, &mut data[o..], stride); }
+            else { idct2(&coefs[ci][off..off + 64], &q, &mut data[o..], stride); }
         } }
         planes.push(Plane { data, stride });
         coefs[ci] = Vec::new();

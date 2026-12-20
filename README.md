@@ -143,9 +143,10 @@ What it does **not** mean:
 
 ## Fuzzing
 
-Mutation fuzzing with format-aware mutations (3 GB address-space limit per run, 30 s timeout; see [docs/FUZZING.md](docs/FUZZING.md)): 358,772 runs on the first build and 399,566 runs on the second
-(format-aware mutations added) found exactly one panic (the BMP bit-mask overflow, fixed). Three further builds were exercised for shorter periods; the last long run on the final proved binary
-is described in docs/FUZZING.md. Zero crashes, panics or timeouts on the ~1,700 public regression files. Fuzzing cannot prove the absence of panics, only fail to find them.
+Mutation fuzzing with format-aware mutations (4 workers, 3 GB address-space limit per run, 30 s timeout; see [docs/FUZZING.md](docs/FUZZING.md)).
+The last run was **2 hours on the published v0.1.0 release binary: 2,008,944 runs, 0 crashes, 0 panics, 0 timeouts** (corpus: the fixtures, the 330-file test set, PngSuite, libwebp test vectors and corkami files).
+Earlier builds found exactly one panic (a BMP bit-mask overflow, fixed before v0.1.0; about 758,000 runs on those builds). There were also zero crashes, panics or timeouts on the ~1,700 public regression files.
+Fuzzing cannot prove the absence of panics, only fail to find them.
 
 ## Benchmarks
 

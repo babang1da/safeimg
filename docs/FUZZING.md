@@ -23,7 +23,7 @@ that is meant to sit in front of untrusted files, an abort on a hostile file is 
 
 ## Results
 
-See the README section "Fuzzing" for the numbers of the last run. Bugs found by the fuzzer so far are listed below; each one has a fix and
+Last run: 2 h, 4 workers, v0.1.0 release binary, seed 31: 2,008,944 runs, 0 crashes (`FUZZ_CORPUS=... nice -n 10 python3 tests/fuzz.py safeimg 7200 4 31`). Bugs found by the fuzzer so far are listed below; each one has a fix and
 the mutated input that triggered it was kept as a regression check.
 
 | Found by | Bug | Fix |
